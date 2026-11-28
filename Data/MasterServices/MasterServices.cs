@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Data.MasterInterface;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
@@ -326,6 +326,11 @@ namespace Data.MasterServices
         public async Task<IDbContextTransaction> BeginTransactionAsync()
         {
             return await _ctx.Database.BeginTransactionAsync();
+        }
+
+        public async Task<IDbContextTransaction> BeginTransactionAsync(IsolationLevel isolationLevel)
+        {
+            return await _ctx.Database.BeginTransactionAsync(isolationLevel);
         }
 
         public void DetachEntity<TEntity>(TEntity entity)

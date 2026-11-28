@@ -1,10 +1,8 @@
-﻿using Core.Dto.Shop.CartDto;
-using Core.Extention;
-using Core.Interface.Sms;
-using Core.Interface.Store;
-using Core.Service.Interface.Shop;
-using Core.Service.Services.Shop;
-using Core.Service.Services.Users;
+using Application.Legacy.Dto.Shop.CartDto;
+using Application.Legacy.Extensions;
+using Application.Sms;
+using Application.Shop;
+using Application.Shop;
 using Domain.Shop;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

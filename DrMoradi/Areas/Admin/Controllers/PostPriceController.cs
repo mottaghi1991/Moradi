@@ -1,8 +1,8 @@
-﻿using Core.Dto.ViewModel.main;
-using Core.Extention;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Extensions;
 using System.Linq;
-using Core.Service.Interface.Dr;
-using Core.Service.Interface.Shop;
+using Application.Dr;
+using Application.Shop;
 using Domain.Main;
 using Microsoft.AspNetCore.Mvc;
 using WebStore.Base;

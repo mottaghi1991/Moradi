@@ -1,33 +1,31 @@
 ﻿@model Domain.ErrorViewModel
 @{
+    Layout = null;
     ViewData["Title"] = "Error";
 }
-
-<div class="card">
-
-    <div class="card-header card-danger">
-        <h1 class="text-danger text-center">خطا</h1>
-
-    </div>
-    <div class="card-body">
-
-        <h2 class="text-danger text-center">متاسفانه خطای در سیستم رخ داده است.</h2>
-
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>خطا</title>
+    <style>
+        body { margin: 0; padding: 2rem; background: #f5f6f8; color: #343a40; font-family: sans-serif; }
+        main { max-width: 680px; margin: 8vh auto; padding: 2rem; background: white; border-radius: 10px; text-align: center; box-shadow: 0 2px 14px #00000012; }
+        h1, h2 { color: #b02a37; }
+        code { direction: ltr; display: inline-block; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>خطا</h1>
+        <h2>متأسفانه خطایی در سیستم رخ داده است.</h2>
         @if (Model.ShowRequestId)
         {
-            <p>
-                <strong>کد خطا:</strong> <code>@Model.RequestId</code>
-            </p>
+            <p><strong>کد پیگیری:</strong> <code>@Model.RequestId</code></p>
         }
-
-        <h3>با سلام و خسته نباشید</h3>
-
-        <p>
-            ما پس از مشاهده خطا به رفع آن خواهیم پرداخت  .
-        </p>
-        <p>لطفا در صورت نیاز با مدیر سیستم تماس حاصل فرمایید</p>
-
-
-    </div>
-</div>
-
+        <p>خطا ثبت شده و برای بررسی پیگیری خواهد شد.</p>
+        <p>در صورت نیاز با مدیر سیستم تماس بگیرید.</p>
+    </main>
+</body>
+</html>

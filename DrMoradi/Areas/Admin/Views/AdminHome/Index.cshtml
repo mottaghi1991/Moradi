@@ -1,22 +1,175 @@
-﻿
+@model Application.Legacy.Dto.ViewModel.Admin.AdminReportsViewModel
+@using Application.Legacy.Extensions
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "داشبورد مدیریت";
 }
 
 
+<div class="container-fluid admin-dashboard" dir="rtl">
+    <header class="dashboard-intro">
+        <div>
+            <span class="dashboard-period">@(Model.From.HasValue ? Model.From.Value.ToPersianLong() : "—") تا @(Model.To.HasValue ? Model.To.Value.ToPersianLong() : "—")</span>
+            <h1>داشبورد مدیریت</h1>
+            <p>خلاصه‌ی ۳۰ روز اخیر و مواردی که به پیگیری نیاز دارند</p>
+        </div>
+        <div class="dashboard-actions">
+        <a class="btn btn-outline-light mt-3 mt-md-0 me-2" asp-area="Admin" asp-controller="AdminHome" asp-action="Stages">گزارش مراحل</a>
+        <a class="btn btn-light mt-3 mt-md-0 me-2" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports">گزارش‌های کامل</a>
+        <a class="btn btn-outline-light mt-3 mt-md-0" asp-area="Admin" asp-controller="AdminHome" asp-action="ChartReports">نمودارها</a>
+        </div>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Model.DateRangeWarning))
+    {
+        <div class="alert alert-warning">@Model.DateRangeWarning</div>
+    }
 
-<body class="d-flex align-items-center justify-content-center">
-
-    <div class="card welcome-card shadow-lg m-5">
-        <div class="card-body p-5 text-center  ">
-            <h4 class="fw-bold mb-3">خوش آمدید 👋</h4>
-            <p class="text-muted mb-4">
-                به پنل مدیریت خوش آمدید
-                از منوی سمت  راست می‌توانید بخش مورد نظر خود را انتخاب کنید
-            </p>
-
-        
+    <h2 class="dashboard-heading">نمای کلی</h2>
+    <div class="row dashboard-metrics">
+        <div class="col-12 col-sm-6 col-xl-3 mb-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="small text-secondary mb-2">درآمد رژیم‌ها</p>
+                        <h3 class="fs-4 fw-bold mb-2">@((Model.DietRevenue / 10m).ToString("N0")) تومان</h3>
+                        <small class="text-secondary">از @Model.DietPaidCount سفارش پرداخت‌شده</small>
+                    </div>
+                    <span class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 bg-success-subtle text-success fs-5" aria-hidden="true"><i class="fa fa-heartbeat"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3 mb-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="small text-secondary mb-2">درآمد فروشگاه</p>
+                        <h3 class="fs-4 fw-bold mb-2">@((Model.ShopRevenue / 10m).ToString("N0")) تومان</h3>
+                        <small class="text-secondary">از @Model.ShopPaidCount سفارش پرداخت‌شده</small>
+                    </div>
+                    <span class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 bg-info-subtle text-info fs-5" aria-hidden="true"><i class="fa fa-shopping-bag"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3 mb-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="small text-secondary mb-2">فرم‌های پرداخت‌نشده</p>
+                        <h3 class="fs-4 fw-bold mb-2">@Model.CurrentUnpaidDietCount.ToString("N0")</h3>
+                        <small class="text-secondary">@Model.UnpaidOlderThanTwoDaysCount مورد قدیمی‌تر از دو روز</small>
+                    </div>
+                    <span class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 bg-warning-subtle text-warning fs-5" aria-hidden="true"><i class="fa fa-hourglass-half"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3 mb-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                        <p class="small text-secondary mb-2">رژیم‌های در صف ارسال</p>
+                        <h3 class="fs-4 fw-bold mb-2">@Model.CurrentDietDeliveryQueueCount.ToString("N0")</h3>
+                        <small class="text-secondary">پرداخت شده و هنوز ارسال نشده</small>
+                    </div>
+                    <span class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 bg-primary-subtle text-primary fs-5" aria-hidden="true"><i class="fa fa-paper-plane"></i></span>
+                </div>
+            </div>
         </div>
     </div>
 
-</body>
+    <small class="dashboard-note">درآمد بر اساس تاریخ پرداخت و وضعیت فرم‌ها بر اساس تاریخ ثبت محاسبه می‌شود.</small>
+    <details class="dashboard-disclosure mb-3">
+        <summary>دیدن تفکیک وضعیت فرم‌ها و نوع گیرنده</summary>
+    <div class="row">
+        <div class="col-12 col-lg-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">جریان درخواست‌های رژیم در بازه انتخابی</h5></div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 col-md-3 mb-3"><strong class="d-block h3">@Model.DietFormCount.ToString("N0")</strong><span>کل فرم‌ها</span></div>
+                        <div class="col-6 col-md-3 mb-3"><strong class="d-block h3">@Model.DietWaitingPaymentCount.ToString("N0")</strong><span>در انتظار پرداخت</span></div>
+                        <div class="col-6 col-md-3 mb-3"><strong class="d-block h3">@Model.DietWaitingDeliveryCount.ToString("N0")</strong><span>در صف ارسال</span></div>
+                        <div class="col-6 col-md-3 mb-3"><strong class="d-block h3">@Model.DietSentCount.ToString("N0")</strong><span>ارسال‌شده</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0">رژیم برای چه کسی ثبت شده؟</h5></div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4"><strong class="d-block h3">@Model.SelfDietCount.ToString("N0")</strong><span>صاحب حساب</span></div>
+                        <div class="col-4"><strong class="d-block h3">@Model.OtherProfileDietCount.ToString("N0")</strong><span>پروفایل دیگر</span></div>
+                        <div class="col-4"><strong class="d-block h3">@Model.LegacyProfileDietCount.ToString("N0")</strong><span>رکوردهای قدیمی/بدون پروفایل</span></div>
+                    </div>
+                    <small class="text-muted d-block mt-3">تفکیک بر اساس پروفایل متصل به درخواست است؛ رکوردهای قدیمی بدون پروفایل جدا نمایش داده می‌شوند.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </details>
+    <details class="dashboard-disclosure">
+    <summary>صف‌های پیگیری <span class="text-muted">(@Model.UnpaidOlderThanTwoDaysCount فرم قدیمی و @Model.CurrentDietDeliveryQueueCount رژیم در انتظار ارسال)</span></summary>
+    <div class="row">
+        <div class="col-12 col-xl-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">جدیدترین فرم‌های پرداخت‌نشده</h5>
+                    <span class="badge text-bg-warning">۱۵ مورد اول</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead><tr><th>شناسه</th><th>صاحب حساب / گیرنده</th><th>رژیم</th><th>ثبت</th><th>مبلغ</th></tr></thead>
+                        <tbody>
+                        @if (Model.OldestUnpaidDiets.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted">درخواستی وجود ندارد.</td></tr>
+                        }
+                        @foreach (var item in Model.OldestUnpaidDiets)
+                        {
+                            <tr>
+                                <td><a asp-area="Admin" asp-controller="DietOrder" asp-action="UserForm" asp-route-UserDietId="@item.Id">#@item.Id</a></td>
+                                <td>@item.OwnerName@if (item.OwnerName != item.RecipientName) { <small class="d-block text-muted">برای @item.RecipientName</small> }</td>
+                                <td>@item.DietName</td>
+                                <td>@item.CreatedAt.ToPersianLong()</td>
+                                <td>@((item.Amount / 10m).ToString("N0")) تومان</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">درخواست‌های پرداخت‌شده در صف ارسال</h5>
+                    <span class="badge text-bg-primary">@Model.CurrentDietDeliveryQueueCount مورد؛ نمایش ۱۵ مورد اول</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead><tr><th>شناسه</th><th>صاحب حساب / گیرنده</th><th>رژیم</th><th>پرداخت</th><th>مبلغ</th></tr></thead>
+                        <tbody>
+                        @if (Model.DeliveryQueue.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted">درخواستی در صف ارسال نیست.</td></tr>
+                        }
+                        @foreach (var item in Model.DeliveryQueue)
+                        {
+                            <tr>
+                                <td><a asp-area="Admin" asp-controller="DietOrder" asp-action="UserForm" asp-route-UserDietId="@item.Id">#@item.Id</a></td>
+                                <td>@item.OwnerName@if (item.OwnerName != item.RecipientName) { <small class="d-block text-muted">برای @item.RecipientName</small> }</td>
+                                <td>@item.DietName</td>
+                                <td>@item.CreatedAt.ToPersianLong()</td>
+                                <td>@((item.Amount / 10m).ToString("N0")) تومان</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    </details>
+</div>

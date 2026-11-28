@@ -1,37 +1,37 @@
-﻿@model List<Domain.User.Permission.PermissionList>
+@model List<Domain.User.Permission.PermissionList>
+@{
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
 
-<ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false" @*style="overflow-y: scroll"*@>
+<ul class="admin-nav-list" role="menu">
     @foreach (var item in Model.Where(p => p.ParentId == null))
     {
-        <li class="nav-item has-treeview @(item.Descript == "سفارش غذا" ? "menu-open" : "")">
-
-
-                <a href="#" class="nav-link">
-
-                    <p>
-                        <i class="fa fa-archive nav-icon"></i>
-                            @item.Descript
-                            <img src="/Img/angle-left-svgrepo-com.svg" class="right" height="15" />
-                    </p>
-                </a>
-
-                <ul class="nav nav-treeview">
-                @foreach (var itemDetail in Model.Where(p => p.ParentId == item.Id))
-                        {
-                        <li class="nav-item">
-
-                            <a asp-action="@itemDetail.ActionName" asp-controller="@itemDetail.ControllerName" asp-area="@itemDetail.Area" class="nav-link">
-
-
-                                <p>@itemDetail.Descript </p>
-                            </a>
-                        </li>
-                        }
-
-                </ul>
-            </li>
-
-            }
-
-    <li class="text-center mt-5"><a class="text-center" href="/Logout"><img src="~/Img/power-button-svgrepo-com(1).svg" width="30" height="30" /></a></li>
+        var children = Model.Where(p => p.ParentId == item.Id).ToList();
+        var isOpen = children.Any(p =>
+            string.Equals(p.ControllerName, currentController, StringComparison.OrdinalIgnoreCase)
+            && (string.IsNullOrWhiteSpace(p.Area) || string.Equals(p.Area, currentArea, StringComparison.OrdinalIgnoreCase)));
+        var groupId = $"admin-menu-{item.Id}";
+        <li class="admin-menu-group">
+            <button class="admin-nav-parent" type="button" title="@item.Descript" data-admin-menu-toggle aria-expanded="@(isOpen ? "true" : "false")" aria-controls="@groupId">
+                <span>@item.Descript</span>
+                <img src="/Img/angle-left-svgrepo-com.svg" class="admin-nav-chevron" height="15" alt="" />
+            </button>
+            <ul class="admin-nav-children @(isOpen ? "is-open" : "")" id="@groupId">
+                @foreach (var itemDetail in children)
+                {
+                    var isActive = string.Equals(itemDetail.ControllerName, currentController, StringComparison.OrdinalIgnoreCase)
+                        && (string.IsNullOrWhiteSpace(itemDetail.Area) || string.Equals(itemDetail.Area, currentArea, StringComparison.OrdinalIgnoreCase))
+                        && (string.IsNullOrWhiteSpace(itemDetail.ActionName) || string.Equals(itemDetail.ActionName, currentAction, StringComparison.OrdinalIgnoreCase));
+                    <li>
+                        <a asp-action="@itemDetail.ActionName" asp-controller="@itemDetail.ControllerName" asp-area="@itemDetail.Area" class="admin-nav-link @(isActive ? "active" : "")" title="@itemDetail.Descript" aria-current="@(isActive ? "page" : null)">
+                            @itemDetail.Descript
+                        </a>
+                    </li>
+                }
+            </ul>
+        </li>
+    }
+    <li><a class="admin-logout-link" href="/Logout" title="خروج"><img src="~/Img/power-button-svgrepo-com(1).svg" width="20" height="20" alt="" />خروج</a></li>
 </ul>

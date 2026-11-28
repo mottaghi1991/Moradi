@@ -4,7 +4,7 @@
 }
 
 <div class="col-md-12">
-    <div class="card card-primary">
+    <div class="card border-primary">
         <div class="card-header">
             <h3 class="card-title"> لیست گروه ها</h3>
         </div>
@@ -25,7 +25,8 @@
                 </form>
       
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <table class="table table-responsive table-hover">
+            <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>
@@ -93,6 +94,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

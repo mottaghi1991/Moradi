@@ -5,7 +5,7 @@
 
 
 <div class="col-md-12">
-    <div class="card card-primary">
+    <div class="card border-primary">
         <div class="card-header">
             <h3 class="card-title"> لیست قیمت ها</h3>
         </div>
@@ -17,7 +17,7 @@
             <div class="row">
               
                 <div class="col-md-5">
-                    <select name="provicesId" asp-items="ViewBag.Providce" class="form-control"></select>
+                    <select name="provicesId" asp-items="ViewBag.Providce" class="form-select"></select>
                 </div>
                 <div class="col-md-2">
                     <input type="submit" class="btn btn-primary" value="جستجو" />
@@ -26,7 +26,8 @@
           
             </div>
             </form>
-            <table class="table table-responsive table-hover">
+            <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>
@@ -36,7 +37,7 @@
                             @Html.DisplayNameFor(model => model.Weight)
                         </th>
                         <th>
-                            @Html.DisplayNameFor(model => model.Price)
+                                قیمت (تومان)
                         </th>
                         <th></th>
                     </tr>
@@ -52,7 +53,7 @@
                                 @Html.DisplayFor(modelItem => item.Weight)
                             </td>
                             <td>
-                                @Html.DisplayFor(modelItem => item.Price)
+                                @((item.Price / 10m).ToString("N0"))
                             </td>
                             <td>
                                 <a class="btn btn-info" asp-action="Edit" asp-route-PriceId="@item.Id">ویرایش</a>
@@ -62,6 +63,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

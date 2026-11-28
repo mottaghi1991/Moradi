@@ -1,19 +1,18 @@
-﻿using Data.MasterInterface;
 using Domain.User.Permission;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using Core.Enums;
-using Core.Extention;
+using Application.Legacy.Enums;
+using Application.Legacy.Extensions;
 using Domain;
 using Domain.User;
 using Microsoft.Extensions.Logging;
 using EventId = Domain.EventIdList;
-using Core.Service.Interface.Admin;
+using Application.Admin;
 using WebStore.Base;
-using Core.Interface.Admin;
+using Application.Admin;
 
 namespace PersonalSite.Areas.Admin.Controllers
 {
@@ -62,97 +61,117 @@ namespace PersonalSite.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            if (result.Status == (int)MenuStatus.menu)
-            {
-                ViewBag.Parent = new SelectList(await _permisionList.HeadMenuAsync(), "Value", "Text", result.ParentId);
-            }
-            else if (result.ParentId == null)
-            {
-                ViewBag.Parent = new SelectList(await _permisionList.PermissionHeadListAsync(), "Value", "Text", result.ParentId);
-            }
-            else if (result.Status == (int)MenuStatus.permission)
-            {
-
-                ViewBag.Parent = new SelectList(await _permisionList.PermissionHeadListAsync(), "Value", "Text", result.ParentId);
-                ViewBag.Controller = new SelectList(await _permisionList.GetContrllersOfAreaAsync(result.ParentId.Value), "Value", "Text", result.ParentId.Value);
-            }
-            else if (result.Status == null)
-            {
-                ViewBag.Parent = new SelectList(await _permisionList.PermissionHeadListAsync(), "Value", "Text", result.ParentId);
-                ViewBag.Controller = new SelectList( await _permisionList.GetContrllersOfAreaAsync(result.ParentId.Value), "Value", "Text", result.Id.ToString());
-            }
-
+            await PrepareEditViewAsync(result, result.Status == (int)MenuStatus.menu ? result.ParentId : null);
 
             return View(result);
         }
         [HttpPost]
         public async Task<IActionResult> Edit(PermissionList permissionList)
         {
+            var obj = await _permisionList.GetByIdAsync(permissionList.Id);
+            if (obj == null)
+            {
+                return NotFound();
+            }
+
             if (!ModelState.IsValid)
             {
-                return View(permissionList);
+                await PrepareEditViewAsync(obj, permissionList.ParentId);
+                return View(obj);
             }
-            var obj =await _permisionList.GetByIdAsync(permissionList.Id);
+
             obj.Radif = permissionList.Radif;
             obj.Descript = permissionList.Descript;
-            // head menu
-            if (obj.ParentId == null)
-            {
 
+            var hasRoute = obj.Area != null || obj.ControllerName != null || obj.ActionName != null;
+            var isAreaRoot = obj.Area != null && obj.ControllerName == null && obj.ActionName == null;
+            var isLegacyPermissionRoot = !hasRoute && obj.ParentId == 0 && obj.Status == (int)MenuStatus.permission;
+            var isMenuGroup = !hasRoute && obj.Status == (int)MenuStatus.menu;
 
-            }
-            //head permission
-            if (obj.ParentId == 0)
+            if (isAreaRoot || isLegacyPermissionRoot)
             {
-
+                obj.ParentId = 0;
+                obj.Status = (int)MenuStatus.permission;
             }
-            //laye 2 menu
-            if (permissionList.Status == (int)MenuStatus.menu & obj.ParentId != null)
+            else if (isMenuGroup)
             {
-                obj.ParentId = permissionList.ParentId != -1 ? permissionList.ParentId : obj.ParentId;
-                obj.Status = permissionList.Status;
-            }
-            //system
-            if (permissionList.Status == (int)MenuStatus.system)
-            {
-                obj.Status = permissionList.Status;
-            }
-            //head permission nist
-            if (permissionList.Status == (int)MenuStatus.permission & permissionList.ParentId != 0)
-            {
-                //اگر دسترسی در سطح میانی بود دسترسی والد از parent گرفته شود
-                if (permissionList.ControllerName == "-2")
+                if (permissionList.ParentId.HasValue)
                 {
-                    obj.ParentId = permissionList.ParentId;
+                    var menuParent = await _permisionList.GetByIdAsync(permissionList.ParentId.Value);
+                    if (!IsMenuGroup(menuParent))
+                    {
+                        ModelState.AddModelError("ParentId", "یک گروه منوی معتبر انتخاب کن.");
+                        await PrepareEditViewAsync(obj, permissionList.ParentId);
+                        return View(obj);
+                    }
 
+                    obj.ParentId = menuParent.Id;
                 }
-                //اگر دسترسی در سطح برگ بود parent از کنترلر گرفته شود
-
                 else
                 {
-                    obj.ParentId = Convert.ToInt32(permissionList.ControllerName);
+                    obj.ParentId = null;
                 }
-
-                obj.Status = permissionList.Status;
+                obj.Status = (int)MenuStatus.menu;
             }
-            //obj.ParentId = permissionList.ParentId != -1 ? permissionList.ParentId : obj.ParentId;
-            //obj.Radif = permissionList.Radif;
-            //obj.Descript = permissionList.Descript;
-            //obj.Status = permissionList.Status;
+            else if (permissionList.Status.HasValue && Enum.IsDefined(typeof(MenuStatus), permissionList.Status.Value))
+            {
+                obj.Status = permissionList.Status;
+                if (obj.Status == (int)MenuStatus.menu)
+                {
+                    var menuParent = permissionList.ParentId.HasValue
+                        ? await _permisionList.GetByIdAsync(permissionList.ParentId.Value)
+                        : null;
+                    if (!IsMenuGroup(menuParent))
+                    {
+                        ModelState.AddModelError("ParentId", "یک گروه منوی معتبر انتخاب کن.");
+                        await PrepareEditViewAsync(obj, permissionList.ParentId);
+                        return View(obj);
+                    }
 
-            var Result =await _permisionList.UpdateAsync(obj);
+                    obj.ParentId = menuParent.Id;
+                }
+                else
+                {
+                    // مسیرهای Permission و System همیشه در درخت واقعی Area/Controller/Action می‌مانند.
+                    obj.ParentId = await _permisionList.GetRouteParentIdAsync(obj);
+                }
+            }
+            else
+            {
+                ModelState.AddModelError("Status", "نوع این مسیر را انتخاب کن.");
+                await PrepareEditViewAsync(obj, permissionList.ParentId);
+                return View(obj);
+            }
+
+            var Result = await _permisionList.UpdateAsync(obj);
             if (Result != null)
             {
                 TempData[Success] = "عملیات با موفقیت ثبت گردید";
                 return RedirectToAction("ShowPermision", new { MyArea = Result.Area, SearchController = Result.ControllerName });
             }
 
-            TempData[Error] = "عملیات با خطا مواجه شد .";
+            TempData[Error] = "عملیات با خطا مواجه شد.";
             return RedirectToAction("ShowPermision", new { MyArea = obj.Area, SearchController = obj.ControllerName });
-
         }
 
+        private static bool IsMenuGroup(PermissionList menu)
+        {
+            return menu != null
+                && menu.Status == (int)MenuStatus.menu
+                && menu.Area == null
+                && menu.ControllerName == null
+                && menu.ActionName == null
+                && menu.ParentId == null;
+        }
 
+        private async Task PrepareEditViewAsync(PermissionList permissionList, int? selectedMenuParentId)
+        {
+            ViewBag.MenuParents = new SelectList(
+                await _permisionList.HeadMenuAsync(),
+                "Value",
+                "Text",
+                selectedMenuParentId);
+        }
 
         [HttpGet]
         public async Task<IActionResult> Delete(int Id)

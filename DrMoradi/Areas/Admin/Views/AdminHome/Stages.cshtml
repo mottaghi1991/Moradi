@@ -1,0 +1,96 @@
+@model Application.Legacy.Dto.ViewModel.Admin.AdminStagesReportViewModel
+@using Application.Legacy.Extensions
+@{
+    ViewData["Title"] = "گزارش مراجعان و مراحل";
+    var receivedPercent = Model.TotalRecipients == 0 ? 0 : (int)Math.Round(100d * Model.RecipientsWithSentDiet / Model.TotalRecipients);
+    var notReceivedPercent = Model.TotalRecipients == 0 ? 0 : (int)Math.Round(100d * Model.RecipientsWithoutSentDiet / Model.TotalRecipients);
+    var genderTotal = Model.MenRecipients + Model.WomenRecipients;
+    var menPercent = genderTotal == 0 ? 0 : (int)Math.Round(100d * Model.MenRecipients / genderTotal);
+    var womenPercent = genderTotal == 0 ? 0 : 100 - menPercent;
+    var maritalTotal = Model.MarriedAnswers + Model.SingleAnswers + Model.OtherMaritalAnswers;
+    var marriedPercent = maritalTotal == 0 ? 0 : (int)Math.Round(100d * Model.MarriedAnswers / maritalTotal);
+    var singlePercent = maritalTotal == 0 ? 0 : (int)Math.Round(100d * Model.SingleAnswers / maritalTotal);
+}
+
+<div class="container-fluid py-3 admin-reports-page stage-report" dir="rtl">
+    <header class="stage-report-hero">
+        <div>
+            <span class="reports-eyebrow">نمای کلی سامانه</span>
+            <h1>گزارش مراجعان و مراحل</h1>
+            <p>ترکیب مراجعان و وضعیت کلی فرم‌های رژیم در همه‌ی سوابق</p>
+        </div>
+        <div class="stage-report-actions">
+            <span class="stage-period-badge">همه‌ی سوابق</span>
+            <a class="btn btn-outline-light" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports">گزارش‌های کامل</a>
+            <a class="btn btn-light" asp-area="Admin" asp-controller="AdminHome" asp-action="ChartReports">نمودارها</a>
+        </div>
+    </header>
+
+    <section aria-labelledby="people-summary-title">
+        <div class="reports-section-heading"><h2 id="people-summary-title">نمای کلی مراجعان</h2><span>افراد یکتا در سفارش‌های رژیم</span></div>
+        <div class="row stage-kpis">
+            <div class="col-12 col-md-4 mb-3">
+                <article class="card stage-kpi stage-kpi-total h-100">
+                    <div class="card-body"><span>افراد یکتا در سفارش‌های رژیم</span><strong>@Model.TotalRecipients.ToString("N0")</strong><small>حساب‌های صاحب سفارش و پروفایل‌های گیرنده</small></div>
+                </article>
+            </div>
+            <div class="col-12 col-md-4 mb-3">
+                <article class="card stage-kpi stage-kpi-done h-100">
+                    <div class="card-body"><span>حداقل یک رژیم ارسال‌شده</span><strong>@Model.RecipientsWithSentDiet.ToString("N0")</strong><small>@receivedPercent٪ از افراد ثبت‌شده</small></div>
+                </article>
+            </div>
+            <div class="col-12 col-md-4 mb-3">
+                <article class="card stage-kpi stage-kpi-pending h-100">
+                    <div class="card-body"><span>هنوز رژیم ارسال‌شده ندارند</span><strong>@Model.RecipientsWithoutSentDiet.ToString("N0")</strong><small>@notReceivedPercent٪ از افراد ثبت‌شده</small></div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <div class="row">
+        <div class="col-12 col-lg-6 mb-3">
+            <section class="card stage-breakdown h-100" aria-labelledby="gender-title">
+                <div class="card-header"><h2 id="gender-title">ترکیب جنسیتی</h2><span>بر اساس اطلاعات حساب و پروفایل</span></div>
+                <div class="card-body">
+                    <div class="stage-breakdown-line"><span>مرد</span><strong>@Model.MenRecipients.ToString("N0")</strong><span class="text-muted">@menPercent٪</span></div>
+                    <div class="stage-meter"><span class="stage-meter-men" style="width:@menPercent%"></span></div>
+                    <div class="stage-breakdown-line mt-3"><span>زن</span><strong>@Model.WomenRecipients.ToString("N0")</strong><span class="text-muted">@womenPercent٪</span></div>
+                    <div class="stage-meter"><span class="stage-meter-women" style="width:@womenPercent%"></span></div>
+                    @if (Model.UnknownGenderRecipients > 0)
+                    {
+                        <small class="text-muted d-block mt-3">جنسیت ثبت‌نشده یا نامعتبر: @Model.UnknownGenderRecipients.ToString("N0")</small>
+                    }
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6 mb-3">
+            <section class="card stage-breakdown h-100" aria-labelledby="marital-title">
+                <div class="card-header"><h2 id="marital-title">وضعیت تأهل</h2><span>پاسخ‌های ثبت‌شده در فرم‌ها</span></div>
+                <div class="card-body">
+                    <div class="stage-breakdown-line"><span>متأهل</span><strong>@Model.MarriedAnswers.ToString("N0")</strong><span class="text-muted">@marriedPercent٪</span></div>
+                    <div class="stage-meter"><span class="stage-meter-married" style="width:@marriedPercent%"></span></div>
+                    <div class="stage-breakdown-line mt-3"><span>مجرد</span><strong>@Model.SingleAnswers.ToString("N0")</strong><span class="text-muted">@singlePercent٪</span></div>
+                    <div class="stage-meter"><span class="stage-meter-single" style="width:@singlePercent%"></span></div>
+                    <small class="text-muted d-block mt-3">
+                        بر اساس سؤال‌های ۹، ۴۳، ۶۷ و ۹۱؛ تعداد پاسخ‌هاست و ممکن است یک فرد در چند فرم تکرار شده باشد.
+                        @if (Model.OtherMaritalAnswers > 0)
+                        {
+                            <span>پاسخ‌های دیگر یا نامشخص: @Model.OtherMaritalAnswers.ToString("N0").</span>
+                        }
+                    </small>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section aria-labelledby="order-stages-title">
+        <div class="reports-section-heading"><h2 id="order-stages-title">وضعیت کلی فرم‌ها</h2><span>تجمیع همه‌ی سوابق بر اساس وضعیت کنونی هر فرم</span></div>
+        <div class="row stage-order-stages">
+            <div class="col-12 col-md-4 mb-3"><article class="card h-100"><div class="card-body"><span class="stage-status-dot stage-status-form"></span><span>در انتظار پرداخت</span><strong>@Model.WaitingPayment.ToString("N0")</strong></div></article></div>
+            <div class="col-12 col-md-4 mb-3"><article class="card h-100"><div class="card-body"><span class="stage-status-dot stage-status-delivery"></span><span>پرداخت‌شده، در انتظار ارسال</span><strong>@Model.WaitingDelivery.ToString("N0")</strong></div></article></div>
+            <div class="col-12 col-md-4 mb-3"><article class="card h-100"><div class="card-body"><span class="stage-status-dot stage-status-sent"></span><span>ارسال‌شده</span><strong>@Model.SentForms.ToString("N0")</strong></div></article></div>
+        </div>
+        <p class="stage-report-footnote">مجموع فرم‌ها: @Model.TotalForms.ToString("N0")؛ این آمار تعداد درخواست‌ها را می‌شمارد، نه تعداد افراد.</p>
+    </section>
+
+</div>

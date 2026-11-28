@@ -1,8 +1,9 @@
-﻿@using Core.Dto.ViewModel.Dr
+@using Application.Legacy.Dto.ViewModel.Dr
 @using Domain
 @model ShowQuestionToUserVM
 @section style{
     <link href="~/css/bootstrap5.3.0.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/Common/persian-datepicker/persian-datepicker.min.css" />
 }
 @{
     ViewData["Title"] = "FillQuestion";
@@ -20,11 +21,20 @@
         @TempData["UploadError"]
     </div>
 }
+@if (TempData["warning"] is string warningMessage)
+{
+    <div class="alert alert-info m-3" role="alert">@warningMessage</div>
+}
 <div class="card card-dark m-4">
     <div class="card-header">
         <h3 class="card-title"> @Model.DietName</h3>
     </div>
     <div class="card-body">
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+        }
+        <div asp-validation-summary="All" class="text-danger"></div>
         @using (Html.BeginForm("InsertAnswer", "UserDiet", FormMethod.Post, 
                                 new { enctype = "multipart/form-data", novalidate = "novalidate" }))
         {
@@ -33,22 +43,15 @@
             @Html.HiddenFor(m => m.DietId)
             @Html.HiddenFor(m => m.parentId)
             @Html.HiddenFor(m => m.DietName)
+            @Html.HiddenFor(m => m.ProfileId)
 
             <div class="row">
           
- @if(Model.parentId==0)
-                {
                     <div id="nationalCodeGroup" class="col-md-6">
     <label for="Questions_0__Answer">رژیم گیرنده</label>
-    <label class="badge badge-danger"> اگر رژیم برای شخص دیگری می باشد نام آن را وارد فرمائید .</label>
-    <input class="form-control" data-val="true" data-val-required
-           id="Questions_0__Answer" 
-           name="Username" 
-           type="text" 
-           required="required"
-           value="@User.Identity?.Name">
+    <div class="form-control bg-light">@Model.ProfileName — @Model.ProfileRelationship</div>
+                    <small class="form-text text-muted">این درخواست برای این فرد ثبت می‌شود و با حساب شما پرداخت خواهد شد.</small>
             </div>
-                }
 
 
                 @for (int i = 0; i < Model.Questions.Count; i++)
@@ -94,6 +97,10 @@
                                         new {
                                             @class = cssClass,
                                             type = "text",
+                                            data_validation_kind = string.IsNullOrEmpty(q.ValidationKind) ? null : q.ValidationKind,
+                                            inputmode = q.ValidationKind == "decimal" ? "decimal" : q.ValidationKind == "integer" || q.ValidationKind == "jalali-date" ? "numeric" : null,
+                                            placeholder = q.ValidationKind == "jalali-date" ? "انتخاب تاریخ شمسی؛ سال/ماه/روز" : null,
+                                            autocomplete = q.ValidationKind == "jalali-date" ? "off" : null,
                                             // در صورت نیاز اعتبارسنجی سمت کلاینت
                                             required = q.IsRequired ? "required" : null,
                                             data_val = q.IsRequired ? "true" : null,
@@ -107,7 +114,12 @@
                                     @Html.TextBoxFor(m => m.Questions[i].Answer,
                                         new {
                                             @class = cssClass,
-                                            type = "number",
+                                            // Custom validation supports Persian digits and decimal separators;
+                                            // type=number applies the browser's stricter ASCII-only number rule.
+                                            type = string.IsNullOrEmpty(q.ValidationKind) ? "number" : "text",
+                                            data_validation_kind = string.IsNullOrEmpty(q.ValidationKind) ? null : q.ValidationKind,
+                                            inputmode = q.ValidationKind == "decimal" ? "decimal" : q.ValidationKind == "integer" || q.ValidationKind == "jalali-date" ? "numeric" : null,
+                                            @readonly = q.ValidationKind == "jalali-date" ? "readonly" : null,
                                             required = q.IsRequired ? "required" : null,
                                             data_val = q.IsRequired ? "true" : null,
                                             data_val_required = q.IsRequired
@@ -182,6 +194,8 @@
 
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/Common/persian-datepicker/persian-date.min.js"></script>
+    <script src="~/Common/persian-datepicker/persian-datepicker.min.js"></script>
     
     <script>
         // ۴) Override کلاس‌های jQuery Validate برای Bootstrap
@@ -199,20 +213,60 @@
                 error.insertAfter(element);
             }
         });
+
+        function normalizeDigits(value) {
+            return value
+                .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+                .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632));
+        }
+
+        $.validator.addMethod('questionAnswerKind', function (value, element, kind) {
+            if (this.optional(element)) return true;
+            const normalized = normalizeDigits(value.trim());
+
+            if (kind === 'jalali-date') {
+                const match = normalized.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+                if (!match) return false;
+                const year = Number(match[1]);
+                const month = Number(match[2]);
+                const day = Number(match[3]);
+                if (month < 1 || month > 12 || day < 1 || day > new persianDate().daysInMonth(year, month)) return false;
+                const today = new persianDate();
+                return year < today.year()
+                    || (year === today.year() && month < today.month())
+                    || (year === today.year() && month === today.month() && day <= today.date());
+            }
+            if (kind === 'integer') return /^\d+$/.test(normalized);
+            if (kind === 'decimal') return /^(?:\d+(?:[.,٫]\d*)?|[.,٫]\d+)$/.test(normalized);
+            return true;
+        });
+
+        const $questionForm = $('form').first();
+        if ($.validator.unobtrusive) {
+            $.validator.unobtrusive.parse($questionForm);
+        }
+        $questionForm.validate();
+
+        $questionForm.find('[data-validation-kind]').each(function () {
+            const kind = this.dataset.validationKind;
+            const messages = {
+                'jalali-date': 'تاریخ را به شکل سال/ماه/روز وارد کنید؛ مثال: ۱۳۶۲/۳/۱۵.',
+                integer: 'لطفاً عدد صحیح وارد کنید.',
+                decimal: 'لطفاً فقط عدد معتبر وارد کنید.'
+            };
+            $(this).rules('add', {
+                questionAnswerKind: kind,
+                messages: { questionAnswerKind: messages[kind] }
+            });
+        });
+
+        $questionForm.find('[data-validation-kind="jalali-date"]').persianDatepicker({
+            format: 'YYYY/MM/DD',
+            autoClose: true,
+            initialValue: false,
+            initialValueType: 'persian',
+            maxDate: new persianDate().valueOf()
+        });
     </script>
 
-    <script>
-    document.getElementById("showNationalCode").addEventListener("change", function () {
-        let group = document.getElementById("nationalCodeGroup");
-        let input = document.getElementById("Questions_0__Answer");
-
-        if (this.checked) {
-            group.style.display = "block";
-            input.value = "@(User.Identity.Name)"; // مقدار پیش‌فرض
-        } else {
-            group.style.display = "none";
-            input.value = "";
-        }
-    });
-</script>
 }

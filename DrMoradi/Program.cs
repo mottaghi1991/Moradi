@@ -1,8 +1,6 @@
-﻿using AutoMapper;
-using Core.Interface.MainPage;
-using Core.Mapper;
+using AutoMapper;
+using Infrastructure.Legacy.Mapper;
 using Data;
-using Domain;
 using Domain.Delivery;
 using DrMoradi.MiddleWare;
 using IOC;
@@ -18,7 +16,8 @@ using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
 using System.Xml.Linq;
-using Mapper = Core.Mapper.Mapper;
+using Mapper = Infrastructure.Legacy.Mapper.Mapper;
+using WebOptimizer;
 
 var builder = WebApplication.CreateBuilder(args);
 RegisterServices(builder.Services);
@@ -103,19 +102,27 @@ builder.Services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<AloPeykSettings>(
     builder.Configuration.GetSection("AloPeyk").Get<AloPeykSettings>());
-#region Setting
-var tempProvider = builder.Services.BuildServiceProvider();
-var settingService = tempProvider.GetRequiredService<ISetting>();
-var settingData = await settingService.GetSettingAsync();
-
-builder.Services.AddSingleton(new SiteSettingCache
+builder.Services.AddWebOptimizer(pipeline =>
 {
-    Setting = settingData
+    pipeline.AddCssBundle("/bundles/site-bundle.css",
+        "css/swiper.css",
+        "myfile/dist/css/custom-style.css",
+        "common/sweetalert/sweetalert2.min.css",
+        "css/maincss.css",
+        "css/bootstrap5.3.0.css",
+        "css/vazir-font.css");
+    pipeline.AddJavaScriptBundle("/bundles/site-bundle.js",
+        "MyFile/dist/js/JQuery.js",
+        "js/bootstrap5.3.0.js",
+        "js/swipper.js",
+        "Common/SweetAlert/sweetalert2.min.js",
+        "js/mainjs.js",
+        "js/shop/shoporder.js");
 });
-#endregion
 
 
 var app = builder.Build();
+
 
 
 var keysFolderPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Keys");
@@ -171,7 +178,18 @@ catch (Exception ex)
 }
 
 //app.UseTraceMiddleware();
-app.UseMiddleware<ExeptionMiddleware>();
+app.Use(async (context, next) =>
+{
+    using (app.Logger.BeginScope(new Dictionary<string, object>
+    {
+        ["RequestId"] = context.TraceIdentifier
+    }))
+    {
+        await next();
+    }
+});
+
+app.UseExceptionHandler("/Error");
 
 app.UseStatusCodePages(async context =>
 {
@@ -189,14 +207,21 @@ app.UseStatusCodePages(async context =>
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
 app.UseSession();
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Referrer-Policy"] =
+        "strict-origin-when-cross-origin";
 
+    await next();
+});
+
+app.UseStaticFiles();
+app.UseWebOptimizer();
 app.UseRouting();
 
 

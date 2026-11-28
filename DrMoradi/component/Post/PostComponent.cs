@@ -1,6 +1,6 @@
-﻿using Core.Service.Interface.Dr;
-using Core.Service.Interface.MainPage;
-using Core.Service.Interface.Shop;
+using Application.Dr;
+using Application.MainPage;
+using Application.Shop;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 

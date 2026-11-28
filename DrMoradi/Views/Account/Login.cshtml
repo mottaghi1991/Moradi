@@ -1,4 +1,4 @@
-﻿@model Core.Dto.ViewModel.User.LoginViewModel
+@model Application.Legacy.Dto.ViewModel.User.LoginViewModel
 @{
     ViewData["Title"] = "Login";
     Layout = null;
@@ -13,7 +13,7 @@
         html, body {
             height: 100%;
             margin: 0;
-            font-family: Vazir, sans-serif;
+            font-family: "Vazir", Tahoma, sans-serif;
         }
 
         body {
@@ -108,6 +108,7 @@
         </form>
     </div>
 
+    <partial name="_PasswordVisibility" />
     <partial name="_ValidationScriptsPartial" />
     <partial name="_Message" />
 </body>

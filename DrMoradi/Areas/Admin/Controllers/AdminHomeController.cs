@@ -1,9 +1,10 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.User;
-using Core.Service.Interface.Users;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.User;
+using Application.Users;
 using Microsoft.AspNetCore.Mvc;
-using Core.Extention;
+using Application.Legacy.Extensions;
 using WebStore.Base;
+using Application.Admin.Reports;
 namespace PersonalSite.Areas.Admin.Controllers
 {
     [Area("Admin")]
@@ -12,16 +13,39 @@ namespace PersonalSite.Areas.Admin.Controllers
     {
         private readonly IUser _User;
         private readonly IMapper _mapper;
-        public AdminHomeController(IUser user, IMapper mapper)
+        private readonly IAdminReportsUseCase _reports;
+        public AdminHomeController(IUser user, IMapper mapper, IAdminReportsUseCase reports)
         {
             _User = user;
             _mapper = mapper;
+            _reports = reports;
         }
         [Route("Admin")]
         public async Task<IActionResult> Index()
         {
-            return View();
-            return RedirectToAction("Index","DietOrder");
+            return View(await _reports.GetAsync(null, null));
+      
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Reports(string? from, string? to, bool financial = false)
+        {
+            if (financial)
+                return View("Financial", await _reports.GetFinancialAsync(from, to));
+
+            return View(await _reports.GetAsync(from, to));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Stages()
+        {
+            return View(await _reports.GetStagesAsync());
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ChartReports(string? from, string? to)
+        {
+            return View(await _reports.GetChartAsync(from, to));
         }
         public async Task<IActionResult> AdminList()
         {

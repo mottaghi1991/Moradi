@@ -1,13 +1,12 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.Admin;
-using Core.Dto.ViewModel.Admin.SettingDto;
-using Core.Extention;
-using Core.Interface.Admin;
-using Core.Interface.MainPage;
-using Core.Service.Interface.Admin;
-using Core.Service.Interface.Seo;
-using Core.Static;
-using Core.Tools;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.Admin;
+using Application.Legacy.Dto.ViewModel.Admin.SettingDto;
+using Application.Legacy.Extensions;
+using Application.Admin;
+using Application.Admin;
+using Application.Seo;
+using Application.Legacy.Static;
+using Application.MainPage;
 using Domain.Main;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,20 +19,22 @@ namespace Mandella.Areas.Admin.Controllers
     [Area("Admin")]
     public class SettingController : BaseController
     {
-        private readonly ISetting _setting;
+        private readonly IGetSiteSettingsUseCase _getSiteSettings;
+        private readonly IUpdateSiteSettingsUseCase _updateSiteSettings;
         private readonly IMapper _mapper;
         private readonly IOptions<Setting> _Headersetting;
         private readonly ISeoSetting _seoSetting;
-        public SettingController(ISetting setting, IMapper mapper, IOptions<Setting> headersetting, ISeoSetting seoSetting)
+        public SettingController(IGetSiteSettingsUseCase getSiteSettings, IUpdateSiteSettingsUseCase updateSiteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSetting seoSetting)
         {
-            _setting = setting;
+            _getSiteSettings = getSiteSettings;
+            _updateSiteSettings = updateSiteSettings;
             _mapper = mapper;
             _Headersetting = headersetting;
             _seoSetting = seoSetting;
         }
         public async Task<IActionResult> Index()
         {
-            var obj = await _setting.GetSettingAsync();
+            var obj = await _getSiteSettings.ExecuteAsync();
 
             return View(_mapper.Map<SettingVm>(obj));
 
@@ -47,7 +48,7 @@ namespace Mandella.Areas.Admin.Controllers
             {
                 return View(setting);
             }
-            var old = await _setting.GetSettingAsync();
+            var old = await _getSiteSettings.ExecuteAsync();
             if(setting.LogoFile!=null)
             {
                 var Logoname = FileTools.GetFileName(setting.LogoFile);
@@ -84,7 +85,7 @@ namespace Mandella.Areas.Admin.Controllers
             old.Number1 = setting.Number1;
             old.Number2 = setting.Number2;
             old.Mobile = setting.Mobile;
-            old.Email = setting.Email;
+            old.Email = setting.Email ?? string.Empty;
             old.MainBannerAddress = setting.MainBannerAddress;
             old.MapAddress = setting.MapAddress;
             old.SiteName = setting.SiteName;
@@ -92,7 +93,7 @@ namespace Mandella.Areas.Admin.Controllers
             old.WorkTime = setting.WorkTime;
             old.FooterDescript = setting.FooterDescript;
             old.ShowBlog = setting.ShowBlog;
-           var result= await _setting.UpdateSettingAsync(old);
+           var result = await _updateSiteSettings.ExecuteAsync(old);
             if (result)
                 TempData[Success] = SuccessMessage;
             else

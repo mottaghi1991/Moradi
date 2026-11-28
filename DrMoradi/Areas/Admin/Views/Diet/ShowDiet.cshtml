@@ -1,4 +1,4 @@
-﻿@using Core.Dto.ViewModel.Dr
+@using Application.Legacy.Dto.ViewModel.Dr
 @using Domain
 @model ShowQuestionToUserVM
 
@@ -6,7 +6,7 @@
     ViewData["Title"] = "FillQuestion";
 }
 
-<div class="card card-dark m-4">
+<div class="card border-dark m-4">
     <div class="card-header">
         <h3 class="card-title"> @Model.DietName</h3>
     </div>
@@ -26,6 +26,7 @@
 
                     // 2) کلاس CSS نهایی
                     var cssClass = "form-control" + (hasError ? " is-invalid" : "");
+                    var selectCssClass = "form-select" + (hasError ? " is-invalid" : "");
 
                     // 3) تعداد ردیف برای textarea
                     var rowCount = (q.FieldType == FieldType.textarea ? 4 : 2);
@@ -42,12 +43,12 @@
                     };
 
                     <div class="@colClass mb-3">
-                        <div class="form-group">
+                        <div class="mb-3">
                             @* لیبل فقط اگر فیلد label نباشد *@
                             @if (q.FieldType != FieldType.label)
                             {
                                 @Html.LabelFor(m => m.Questions[i].Answer, q.QuestionText, 
-                                              htmlAttributes: new { @class = "control-label" })
+                                              htmlAttributes: new { @class = "form-label" })
                             }
 
                             @* رندر کنترل بر اساس نوع *@
@@ -113,7 +114,7 @@
                                 new SelectList(Model.Questions[i].Options, "Value", "Text"),
                                 "انتخاب کنید...",
                                 new {
-                                    @class = cssClass,
+                                    @class = selectCssClass,
                                     required = q.IsRequired ? "required" : null,
                                     data_val = q.IsRequired ? "true" : null,
                                     data_val_required = q.IsRequired ? "وارد کردن پاسخ این فیلد اجباری می باشد" : null

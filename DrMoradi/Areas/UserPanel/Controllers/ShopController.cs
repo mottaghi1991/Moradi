@@ -1,14 +1,13 @@
-﻿using Azure;
-using Core.Dto.Shop.Address;
-using Core.Enums;
-using Core.Extention;
-using Core.Interface.Sms;
-using Core.Interface.Store;
-using Core.Service.Interface.Deliverd;
-using Core.Service.Interface.Payment;
-using Core.Service.Interface.Shop;
-using Core.Service.Interface.Users;
-using Core.Service.Services.Shop;
+using Azure;
+using Application.Legacy.Dto.Shop.Address;
+using Application.Legacy.Enums;
+using Application.Legacy.Extensions;
+using Application.Sms;
+using Application.Shop;
+using Application.Delivery;
+using Application.Payment;
+using Application.Shop;
+using Application.Users;
 using Domain;
 using Domain.Delivery;
 using Domain.Dr;
@@ -252,6 +251,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             }
         }
 
+        [HttpGet]
         public async Task<IActionResult> StartPaymentShop(int orderId)
         {
             _logger.LogInformation("شروع فرایند پرداخت برای فروشگاه orderId={orderId}, UserId={UserId}", orderId, User.GetUserId());
@@ -272,12 +272,37 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 TempData[Error] = "اطلاعات رژیم پیدا نشد";
                 return RedirectToAction("Index");
             }
-            string callbackUrl = "https://www.drmoradi-diet.com/UserPanel/Shop/verify";
-            var First = await _payment.FirstRequestPayment(Order.Id, (int)Order.TotalAmount, callbackUrl, "خرید اقلام", "", User.Identity?.Name, Core.Enums.StoreType.Shop, false);
+
+            return View("PaymentStart", Order.Id);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreatePaymentShop(int orderId)
+        {
+            var Order = await _order.GetOrderById(orderId);
+            if (Order == null)
+            {
+                _logger.LogError("orderId با شناسه {orderId} یافت نشد. UserId={UserId}", orderId, User.GetUserId());
+                TempData[Error] = "اطلاعات سفارش پیدا نشد";
+                return RedirectToAction("Index");
+            }
+
+            string callbackUrl = "https://drmoradi-diet.com/UserPanel/Shop/verify";
+            var referrer = "https://drmoradi-diet.com/";
+            var incomingReferrer = Request.Headers["Referer"].ToString();
+            if (System.Uri.TryCreate(incomingReferrer, UriKind.Absolute, out var referrerUri) &&
+                referrerUri.Scheme == Uri.UriSchemeHttps &&
+                string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
+            {
+                referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
+            }
+
+            var First = await _payment.FirstRequestPayment(Order.Id, (int)Order.TotalAmount, callbackUrl, "خرید اقلام", "", User.Identity?.Name, Application.Legacy.Enums.StoreType.Shop, false, referrer);
             if (First.data != null)
             {
                 _logger.LogInformation("درخواست اولیه پرداخت موفق. Authority={Authority}, Amount={Amount}, UserId={UserId}", First.data.authority, Order.TotalAmount, User.GetUserId());
-                return RedirectToAction("SendTOBank", new { Url = "https://zarinpal.com/pg/StartPay/" + First.data.authority });
+                return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + First.data.authority });
                 //return RedirectToAction("SendTOBank", new { Url = "https://sandbox.zarinpal.com/pg/StartPay/" + First.data.authority });
             }
             else

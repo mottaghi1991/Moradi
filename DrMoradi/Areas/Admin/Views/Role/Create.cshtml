@@ -4,7 +4,7 @@
     Layout = null;
 }
 <div class="col-md-12">
-              <div class="card card-success">
+              <div class="card border-success">
                    <div class="card-header">
                            <h3 class="card-title">گروه جدید</h3>
                     </div>
@@ -13,8 +13,8 @@
                         <div class="col-md-12">
                             <form asp-action="Create" id="myform" >
                                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                                            <div class="form-group">
-                                                <label asp-for="RoleTitle" class="control-label"></label>
+                                            <div class="mb-3">
+                                                <label asp-for="RoleTitle" class="form-label"></label>
                                                 <input asp-for="RoleTitle" class="form-control" />
                                                 <span asp-validation-for="RoleTitle" class="text-danger"></span>
                                                 

@@ -1,11 +1,11 @@
-﻿
+
 
 <!DOCTYPE html>
 
-<html>
+<html lang="fa" dir="rtl">
 <head>
     <meta name="viewport" content="width=device-width" />
-    <title>سیستم مدیریت محتوا</title>
+    <title>@(ViewData["Title"] ?? "پنل مدیریت") | دکتر مرادی</title>
     <link rel="icon" type="image/png" href="~/FileUpload/Slider/logo-m.png">
     <partial name="_HeaderLink" />
     @await RenderSectionAsync("style", false)
@@ -27,58 +27,52 @@
         }
     </style>
 </head>
-<body class="hold-transition sidebar-mini">
+<body class="admin-shell">
 
 
-    <div class="wrapper">
-        <nav class="main-header navbar navbar-expand bg-white navbar-light border-bottom">
+    <div class="admin-shell-wrapper">
+        <nav class="admin-topbar" aria-label="ناوبری اصلی مدیریت">
             <!-- Left navbar links -->
-            <ul class="navbar-nav">
+            <ul class="admin-topbar-links">
                 <li class="nav-item">
-                    <a class="nav-link" data-widget="pushmenu" href="\"><img src="/Img/menu-hamburger-svgrepo-com.svg" width="20" height="20" /></a>
+                    <button class="admin-sidebar-toggle" type="button" aria-label="باز و بسته کردن منو" aria-controls="admin-navigation" aria-expanded="false"><img src="/Img/menu-hamburger-svgrepo-com.svg" width="20" height="20" alt="" /></button>
                 </li>
                 <li class="nav-item ">
-                    <a href="\" class="nav-link">خانه</a>
+                    <a href="/Admin" class="nav-link">داشبورد</a>
                 </li>
                 <li class="nav-item d-sm-inline-block">
 
                 </li>
             </ul>
-            <!-- Right navbar links -->
+            <span class="admin-today">@Application.Legacy.Extensions.DateTools.ToPersianLong(DateTime.Today)</span>
         </nav>
 
 
 
 
-        <aside class="main-sidebar sidebar-dark-primary elevation-4">
-            <a href="/" class="brand-link">
-                <img src="/MyFile/dist/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image img-circle elevation-3"
-                     style="opacity: .8">
-                <span class="brand-text font-weight-light"></span>
+        <aside id="admin-navigation" class="admin-sidebar" aria-label="منوی مدیریت">
+            <a href="/Admin" class="admin-brand-link">
+                <span class="admin-brand-mark" aria-hidden="true">م</span>
+                <span>دکتر مرادی<small>پنل مدیریت</small></span>
             </a>
             <div class="">
                 <div>
 
 
-                    <div class="user-panel mt-3 pb-3 mb-3 d-flex text-end">
-                        <div class="image text-center">
-                            <!-- avatar -->
-                        </div>
-
-                        <div class="ms-2 flex-grow-1 overflow-hidden user-name">
+                    <div class="admin-user-panel user-name">
                             @User.Identity?.Name
-                        </div>
                     </div>
 
-                    <nav class="mt-2">
+                    <div class="admin-menu-caption">بخش‌های سامانه</div>
+                    <nav>
                         @await Component.InvokeAsync("FillMenu")
                     </nav>
                 </div>
             </div>
         </aside>
-        <div class="content-wrapper">
+        <main class="admin-content-wrapper">
             <section class="content">
-                <div class="container-fluid">
+                <div class="admin-page-content">
 
                     @RenderBody()
 
@@ -86,7 +80,7 @@
 
             </section>
 
-        </div>
+        </main>
 
     </div>
 
@@ -96,6 +90,57 @@
     <partial name="_Message" />
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+        (() => {
+            const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+            const excludedElements = 'script, style, textarea, input, select, option, pre, code, [contenteditable="true"]';
+            const localizeText = node => {
+                const original = node.nodeValue;
+                const localized = original.replace(/[0-9٠-٩]/g, digit =>
+                    persianDigits[digit.charCodeAt(0) - (digit <= '9' ? 48 : 0x660)]);
+                if (localized !== original) node.nodeValue = localized;
+            };
+
+            const localizeDigits = (root) => {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(node) {
+                        return node.parentElement?.closest(excludedElements)
+                            ? NodeFilter.FILTER_REJECT
+                            : NodeFilter.FILTER_ACCEPT;
+                    }
+                });
+
+                let node;
+                while ((node = walker.nextNode())) {
+                    localizeText(node);
+                }
+            };
+
+            localizeDigits(document.body);
+            new MutationObserver(mutations => {
+                for (const mutation of mutations) {
+                    if (mutation.type === 'characterData') {
+                        const parent = mutation.target.parentElement;
+                        if (parent && !parent.closest(excludedElements)) {
+                            localizeText(mutation.target);
+                        }
+                    } else {
+                        mutation.addedNodes.forEach(node => {
+                            if (node.nodeType === Node.TEXT_NODE) {
+                                const parent = node.parentElement;
+                                if (parent && !parent.closest(excludedElements)) {
+                                    localizeText(node);
+                                }
+                            } else if (node.nodeType === Node.ELEMENT_NODE && !node.matches(excludedElements)) {
+                                localizeDigits(node);
+                            }
+                        });
+                    }
+                }
+            }).observe(document.body, { childList: true, characterData: true, subtree: true });
+        })();
+    </script>
 
 </body>
 </html>

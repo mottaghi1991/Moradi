@@ -1,5 +1,5 @@
-﻿@using Core.Dto.ViewModel.main
-@using Core.Extention
+@using Application.Legacy.Dto.ViewModel.main
+@using Application.Legacy.Extensions
 @using Domain
 @using Domain.Shop
 
@@ -9,7 +9,7 @@
 }
 
 <div class="col-md-12">
-    <div class="card card-primary">
+    <div class="card border-primary">
         <div class="card-header">
             <h3 class="card-title"> لیست سفارشات</h3>
         </div>
@@ -31,14 +31,15 @@
                                                 new SelectListItem { Value = ((int)OrderStatus.Shipped).ToString(), Text = "ارسال شده" },
                                                 new SelectListItem { Value = ((int)OrderStatus.Delivered).ToString(), Text = "تحویل شده" },
                                                 new SelectListItem { Value = ((int)OrderStatus.Cancelled).ToString(), Text = "لغو شده" }
-                                                }, new { @class = "form-control" })
+                                                }, new { @class = "form-select" })
                     </div>
                     <div class="col-md-3">
                         <button class="btn btn-primary" type="submit">جستجو</button>
                     </div>
                 </div>
             </form>
-            <table class="table table-responsive table-hover">
+            <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>
@@ -47,13 +48,13 @@
                         <th>@Html.DisplayNameFor(model => model.bjects.First().User.FullName)</th>
                         <th>@Html.DisplayNameFor(model => model.bjects.First().User.UserName)</th>
                         <th>
-                            @Html.DisplayNameFor(model => model.bjects.First().SendPrice)
+                            هزینه ارسال (تومان)
                         </th>
                      
                             <th>@Html.DisplayNameFor(model => model.bjects.First().discounts.FirstOrDefault().Code)</th>
                         
                         <th>
-                            @Html.DisplayNameFor(model => model.bjects.First().TotalAmount)
+                            مبلغ کل (تومان)
                         </th>
                         <th>
                             @Html.DisplayNameFor(model => model.bjects.First().PaymentDate)
@@ -81,10 +82,10 @@
                             <td>@item.User.FullName</td>
                             <td>@item.User.UserName</td>
                             <td>
-                                @((item.SendPrice / 10).ToString("N0"))
+                                @((item.SendPrice / 10m).ToString("N0")) تومان
                             </td>
                             <td>
-                                @((item.TotalAmount / 10).ToString("N0"))
+                                @((item.TotalAmount / 10m).ToString("N0")) تومان
                             </td>
                      <td>  @item.discounts.FirstOrDefault()?.Code</td>
 
@@ -107,16 +108,16 @@
                             <td>
                                 @if (item.Status == OrderStatus.Pending)
                                 {
-                                    <label class="badge badge-danger">در انتظار پرداخت</label>
+                                    <label class="badge text-bg-danger">در انتظار پرداخت</label>
 
                                 }
                                 else if (item.Status == OrderStatus.Paid)
                                 {
-                                    <label class="badge badge-warning">پرداخت شده</label>
+                                    <label class="badge text-bg-warning">پرداخت شده</label>
                                 }
                                 else if (item.Status == OrderStatus.Shipped)
                                 {
-                                    <label class="badge badge-success">ارسال شده</label>
+                                    <label class="badge text-bg-success">ارسال شده</label>
 
                                 }
 
@@ -146,6 +147,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

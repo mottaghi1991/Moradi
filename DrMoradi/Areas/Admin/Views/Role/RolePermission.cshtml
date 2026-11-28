@@ -1,20 +1,20 @@
-﻿@using Core.Dto.ViewModel.Admin.Role
+@using Application.Legacy.Dto.ViewModel.Admin.Role
 @using Domain.User.Permission
-@model Core.Dto.ViewModel.Admin.Role.EditPermissionRoleVm
+@model Application.Legacy.Dto.ViewModel.Admin.Role.EditPermissionRoleVm
 
 
 
 
 
 @{
-    IEnumerable<PermissionList> Permissions = ViewBag.PermssionList as IEnumerable<PermissionList>;
+    IEnumerable<PermissionList> Permissions = ViewBag.PermssionList as IEnumerable<PermissionList> ?? System.Linq.Enumerable.Empty<PermissionList>();
 }
-<div class="card card-primary">
+<div class="card border-primary">
     <div class="card-header">
         @Model.RoleName
     </div>
     <div class="card-body">
-        <form asp-action="RolePermission">
+        <form asp-action="RolePermission" method="post">
             <input type="hidden" asp-for="RoleId" />
             <div class="row">
                 @foreach (var permission in Permissions.Where(a => a.ParentId == 0))

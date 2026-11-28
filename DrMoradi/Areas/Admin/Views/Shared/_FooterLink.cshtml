@@ -1,8 +1,6 @@
 ﻿<script src="~/MyFile/dist/js/JQuery.js"></script>
-<script src="~/MyFile/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/Bootstrap5.3.0.js"></script>
 <script src="~/MyFile/plugins/select2/select2.full.min.js"></script>
-<script src="~/MyFile/dist/js/adminlte.js"></script>
-<script src="~/MyFile/dist/js/pages/dashboard.js"></script>
 <script src="~/js/select2.full.min.js"></script>
 <script src="~/js/jquery.validate.min.js"></script>
 <script src="~/js/jquery.validate.unobtrusive.min.js"></script>
@@ -20,4 +18,59 @@
             allowClear: true              // اجازه‌ی پاک کردن انتخاب
         });
     });
+</script>
+<script>
+    (() => {
+        const shell = document.body;
+        const sidebarToggle = document.querySelector('.admin-sidebar-toggle');
+        const desktopSidebar = window.matchMedia('(min-width: 992px)');
+        const collapsedStorageKey = 'admin-sidebar-collapsed';
+        if (desktopSidebar.matches && localStorage.getItem(collapsedStorageKey) === 'true') {
+            shell.classList.add('admin-sidebar-collapsed');
+        }
+        const setSidebarOpen = (open) => {
+            shell.classList.toggle('admin-sidebar-open', open);
+            sidebarToggle?.setAttribute('aria-expanded', String(open));
+        };
+
+        sidebarToggle?.addEventListener('click', () => {
+            if (desktopSidebar.matches) {
+                const collapsed = shell.classList.toggle('admin-sidebar-collapsed');
+                localStorage.setItem(collapsedStorageKey, String(collapsed));
+                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            } else {
+                setSidebarOpen(!shell.classList.contains('admin-sidebar-open'));
+            }
+        });
+
+        desktopSidebar.addEventListener('change', (event) => {
+            if (event.matches) {
+                shell.classList.toggle('admin-sidebar-collapsed', localStorage.getItem(collapsedStorageKey) === 'true');
+            } else {
+                shell.classList.remove('admin-sidebar-collapsed');
+                setSidebarOpen(false);
+            }
+            sidebarToggle?.setAttribute('aria-expanded', String(event.matches && !shell.classList.contains('admin-sidebar-collapsed')));
+        });
+
+        document.addEventListener('click', (event) => {
+            if (shell.classList.contains('admin-sidebar-open') &&
+                !event.target.closest('.admin-sidebar') &&
+                !event.target.closest('.admin-sidebar-toggle')) {
+                setSidebarOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') setSidebarOpen(false);
+        });
+
+        document.querySelectorAll('[data-admin-menu-toggle]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const open = button.getAttribute('aria-expanded') !== 'true';
+                button.setAttribute('aria-expanded', String(open));
+                document.getElementById(button.getAttribute('aria-controls'))?.classList.toggle('is-open', open);
+            });
+        });
+    })();
 </script>

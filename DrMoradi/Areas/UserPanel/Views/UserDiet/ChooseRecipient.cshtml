@@ -1,0 +1,52 @@
+@model Application.Legacy.Dto.ViewModel.User.DietRecipientSelectionVm
+@{
+    ViewData["Title"] = "انتخاب رژیم‌گیرنده";
+    var returnUrl = Url.Action("ChooseRecipient", "UserDiet", new { area = "UserPanel", DietId = Model.DietId, ParentId = Model.ParentId });
+}
+
+<div class="card border-primary">
+    <div class="card-header bg-primary text-white">
+        <h3 class="mb-0">این رژیم را برای چه کسی می‌خواهید؟</h3>
+    </div>
+    <div class="card-body">
+        <p class="mb-1">رژیم انتخاب‌شده: <strong>@Model.DietName</strong></p>
+        @if (Model.IsFollowUp)
+        {
+            <p class="text-muted">درخواست بعدی برای همان فرد ثبت می‌شود.</p>
+        }
+        else
+        {
+            <p class="text-muted">گیرنده را مشخص کنید تا فرم مناسب او نمایش داده شود.</p>
+        }
+
+        <form asp-area="UserPanel" asp-controller="UserDiet" asp-action="ChooseRecipient" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="DietId" value="@Model.DietId" />
+            <input type="hidden" name="ParentId" value="@Model.ParentId" />
+            @if (Model.IsFollowUp)
+            {
+                var profile = Model.Profiles[0];
+                <input type="hidden" name="ProfileId" value="@profile.Id" />
+                <div class="alert alert-info"><strong>@profile.FullName</strong> — @profile.Relationship</div>
+            }
+            else
+            {
+                <div class="list-group mb-3">
+                    @foreach (var profile in Model.Profiles)
+                    {
+                        <label class="list-group-item d-flex align-items-center gap-3">
+                            <input class="form-check-input" type="radio" name="ProfileId" value="@profile.Id" required checked="@(profile.Id == Model.SelectedProfileId)" />
+                            <span><strong>@profile.FullName</strong> — @profile.Relationship</span>
+                        </label>
+                    }
+                </div>
+            }
+            <button class="btn btn-primary" type="submit">ادامه و نمایش فرم</button>
+        </form>
+        @if (!Model.IsFollowUp)
+        {
+            <a class="btn btn-outline-secondary mt-3" asp-area="UserPanel" asp-controller="DietProfile" asp-action="Index" asp-route-returnUrl="@returnUrl">افزودن فرد جدید</a>
+        }
+        <a class="btn btn-link mt-3" asp-area="" asp-controller="Home" asp-action="DietDetail" asp-route-DietId="@Model.DietId">بازگشت به توضیحات رژیم</a>
+    </div>
+</div>

@@ -1,5 +1,5 @@
-﻿using Core.Interface.Store;
-using Core.Service.Interface.Shop;
+using Application.Shop;
+using Application.Shop;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;

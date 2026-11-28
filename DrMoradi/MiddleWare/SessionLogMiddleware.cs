@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Core.Enums;
-using Core.Extention;
+using Application.Legacy.Enums;
+using Application.Legacy.Extensions;
 using Domain;
 
 namespace PersonalSite.MiddleWare

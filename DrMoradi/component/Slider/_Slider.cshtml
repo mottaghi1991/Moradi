@@ -29,7 +29,7 @@
                             srcset="@item.MobileFile"
                             media="(max-width:767px)" />
                      <img src="@item.DesktopFile" class="d-block w-100"
-                                 alt="@item.DesktopDescript" />
+                                 alt="@item.DesktopDescript" loading="@(index == 0 ? "eager" : "lazy")" fetchpriority="@(index == 0 ? "high" : "low")" />
                 
                         @* <a href="@item.Link">  <img src="@item.DesktopFile" class="d-block w-100" alt="@item.DesktopDescript"></a> *@
                     </picture>

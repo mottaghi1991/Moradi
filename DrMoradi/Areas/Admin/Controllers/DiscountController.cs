@@ -1,5 +1,5 @@
-﻿using Core.Service.Interface.Shop;
-using Core.Service.Interface.Users;
+using Application.Shop;
+using Application.Users;
 using Domain.Shop;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

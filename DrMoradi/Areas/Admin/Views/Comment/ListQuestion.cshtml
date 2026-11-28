@@ -1,4 +1,4 @@
-﻿@using Core.Extention
+@using Application.Legacy.Extensions
 @model IEnumerable<Domain.Main.Comment>
 @{
     ViewData["Title"] = "سوالات متداول";
@@ -6,7 +6,7 @@
 
 
 <div class="col-md-12">
-    <div class="card card-primary">
+    <div class="card border-primary">
         <div class="card-header">
             <h3 class="card-title"> لیست سوالات متداول</h3>
         </div>
@@ -14,7 +14,8 @@
             <p>
                 <a class="btn btn-success" asp-action="InsertQuestion">جدید</a>
             </p>
-            <table class="table table-responsive table-hover">
+            <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th>
@@ -46,6 +47,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

@@ -1,0 +1,28 @@
+@using Domain.User
+@model IReadOnlyList<DietProfile>
+@{
+    ViewData["Title"] = "انتخاب فرد برای مشاهده رژیم‌ها";
+}
+
+<div class="card border-primary">
+    <div class="card-header bg-primary text-white">
+        <h3 class="mb-0">رژیم‌های چه کسی را می‌خواهید ببینید؟</h3>
+    </div>
+    <div class="card-body">
+        <p>فرد موردنظر را انتخاب کنید تا رژیم‌ها و درخواست‌های مربوط به او نمایش داده شود.</p>
+        <form asp-area="UserPanel" asp-controller="DietProfile" asp-action="Select" method="post">
+            @Html.AntiForgeryToken()
+            <div class="list-group mb-3">
+                @foreach (var profile in Model)
+                {
+                    <label class="list-group-item d-flex align-items-center gap-3">
+                        <input class="form-check-input" type="radio" name="profileId" value="@profile.Id" required />
+                        <span><strong>@profile.FullName</strong> — @profile.Relationship</span>
+                    </label>
+                }
+            </div>
+            <button class="btn btn-primary" type="submit">نمایش رژیم‌ها</button>
+        </form>
+        <a class="btn btn-outline-secondary mt-3" asp-area="UserPanel" asp-controller="DietProfile" asp-action="Index">افزودن یا مدیریت افراد</a>
+    </div>
+</div>

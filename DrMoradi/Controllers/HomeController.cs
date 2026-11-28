@@ -1,11 +1,11 @@
-﻿using Core.Dto.ViewModel.Dr.DietVm;
-using Core.Dto.ViewModel.main;
-using Core.Dto.ViewModel.User;
-using Core.Extention;
-using Core.Interface.MainPage;
-using Core.Service.Interface.Dr;
-using Core.Service.Interface.MainPage;
-using Core.Service.Interface.Users;
+using Application.Legacy.Dto.ViewModel.Dr.DietVm;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Dto.ViewModel.User;
+using Application.Legacy.Extensions;
+using Application.Dr;
+using Application.MainPage;
+using Application.Users;
+using Application.MainPage;
 using Domain;
 using Domain.Dr;
 using Domain.Main;
@@ -22,39 +22,30 @@ namespace DrMoradi.Controllers
     public class HomeController : BaseController
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly ISetting _setting;
+        private readonly IGetSiteSettingsUseCase _getSiteSettings;
         private readonly IDiet _diet;
         private readonly IComment _comment;
-        private readonly IUser _user; 
+      
 
-        private IViewRender _viewRender;
-
-        public HomeController(ILogger<HomeController> logger, ISetting setting, IViewRender viewRender, IDiet diet, IComment comment, IUser user)
+        public HomeController(ILogger<HomeController> logger, IGetSiteSettingsUseCase getSiteSettings, IDiet diet, IComment comment)
         {
             _logger = logger;
-            _setting = setting;
-
-            _viewRender = viewRender;
+            _getSiteSettings = getSiteSettings;
             _diet = diet;
             _comment = comment;
-            _user = user;
+     
         }
         public async Task<IActionResult> Index()
         {
             //var assemblyName = typeof(HomeController).Assembly.FullName;
-            var setting=await _setting.GetSettingAsync();
+            var setting = await _getSiteSettings.ExecuteAsync();
             return View(setting);
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [Route("/Error")]
-        public IActionResult Error(Exception exception)
+        public IActionResult Error()
         {
-            System.Diagnostics.Activity? CurrentActivity = System.Diagnostics.Activity.Current;
-            string TraceId = HttpContext.TraceIdentifier;
-            string path = HttpContext.Request.Path;
-            //  _logger.LogError(EventIdList.Error, "(Exceptions)User={UserId} Request={RequestPath} with TraceId={TraceId} get Exception", User.GetUserId(), path, TraceId);
-
             return View(new ErrorViewModel()
             {
                 RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier,
@@ -95,7 +86,7 @@ namespace DrMoradi.Controllers
         {
             var vm = new ShowContactUsVM()
             {
-                Setting = await _setting.GetSettingAsync(),
+                Setting = await _getSiteSettings.ExecuteAsync(),
                 comments = await _comment.GetHomeComment()
             };
             return View(vm);

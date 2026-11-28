@@ -1,6 +1,7 @@
-﻿@model Core.Dto.ViewModel.User.Login.SmsLoginViModel
+@model Application.Legacy.Dto.ViewModel.User.Login.SmsLoginViModel
 @{
     Layout = null;
+    var returnUrl = Context.Request.Query["ReturnUrl"].ToString();
 }
 
 <!DOCTYPE html>
@@ -9,116 +10,114 @@
     <meta charset="utf-8" />
     <title>ورود به سیستم</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <partial name="_HeaderLink" />
 
     <style>
-        html, body {
-            height: 100%;
-            margin: 0;
-            font-family: Vazir, sans-serif;
-        }
-
-        body {
-            background: url('/FileUpload/Doctor/bg-lines-one.png') no-repeat center center / cover;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .login-card {
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-            padding: 2rem;
-            max-width: 400px;
-            width: 100%;
-            text-align: center;
-        }
-
-        .login-logo {
-            max-height: 70px;
-            margin-bottom: 1rem;
-        }
-
-        .input-group .form-control,
-        .input-group .form-select {
-            height: 50px;
-        }
-
-        .country-select {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 0 10px;
-        }
-
-            .country-select img {
-                width: 20px;
-                height: 14px;
-                border-radius: 2px;
-            }
-
-        .btn-primary, .btn-danger {
-            height: 50px;
-            font-size: 1rem;
-            border-radius: 8px;
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        .timer {
-            font-size: 14px;
-            color: #ff0000;
-            margin-top: 10px;
-        }
+        :root { color-scheme: light; --auth-ink: #172b3a; --auth-muted: #718191; --auth-primary: #087f8c; --auth-primary-dark: #06636f; }
+        * { box-sizing: border-box; }
+        html, body { min-height: 100%; margin: 0; font-family: "Vazir", Tahoma, sans-serif; }
+        body { min-height: 100vh; display: grid; place-items: center; padding: 24px; color: var(--auth-ink); background: radial-gradient(ellipse at 15% 12%, rgba(93, 190, 180, .2), transparent 34%), radial-gradient(ellipse at 90% 90%, rgba(110, 154, 211, .16), transparent 35%), #f3f7fa; }
+        .login-card { position: relative; overflow: hidden; width: min(100%, 450px); padding: clamp(28px, 6vw, 44px); text-align: center; background: rgba(255,255,255,.96); border: 1px solid rgba(218,230,236,.9); border-radius: 28px; box-shadow: 0 24px 70px rgba(30, 59, 79, .12); }
+        .login-card::before { content: ''; position: absolute; width: 190px; height: 190px; left: -110px; top: -110px; border-radius: 50%; background: rgba(8,127,140,.08); }
+        .brand-mark { display: grid; place-items: center; width: 82px; height: 82px; margin: 0 auto 20px; border-radius: 25px; background: #eff8f7; box-shadow: inset 0 0 0 1px #e0f0ee; }
+        .login-logo { max-width: 65px; max-height: 58px; object-fit: contain; }
+        .eyebrow { margin-bottom: 8px; color: var(--auth-primary); font-size: .82rem; font-weight: 700; }
+        .login-title { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -.03em; }
+        .login-description { margin: 10px 0 28px; color: var(--auth-muted); font-size: .93rem; line-height: 1.9; }
+        .field-label { display: block; margin-bottom: 9px; text-align: right; color: #344a5a; font-size: .9rem; font-weight: 700; }
+        .phone-control { height: 56px; overflow: hidden; border: 1px solid #dce6eb; border-radius: 15px; background: #fbfdfe; transition: border-color .2s, box-shadow .2s; }
+        .phone-control:focus-within { border-color: var(--auth-primary); box-shadow: 0 0 0 4px rgba(8,127,140,.1); }
+        .phone-control .form-control { height: 100%; border: 0; background: transparent; box-shadow: none; font-size: 1rem; }
+        .country-select { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-left: 1px solid #e5edf1; background: transparent; color: #506473; font-weight: 700; }
+        .country-select img { width: 20px; height: 15px; border-radius: 3px; object-fit: cover; }
+        .btn-primary, .btn-outline-secondary { min-height: 54px; border-radius: 15px; font-size: .98rem; font-weight: 700; transition: transform .2s, box-shadow .2s, background .2s; }
+        .btn-primary { border: 0; background: linear-gradient(135deg, #0b98a0, #087581); box-shadow: 0 9px 18px rgba(8,127,140,.2); }
+        .btn-primary:hover { background: linear-gradient(135deg, #087f8c, var(--auth-primary-dark)); transform: translateY(-1px); box-shadow: 0 12px 22px rgba(8,127,140,.26); }
+        .btn-outline-secondary { border-color: #dce6eb; color: #4b6170; }
+        .btn-outline-secondary:hover { background: #f4f8fa; border-color: #cbd9e0; color: var(--auth-ink); }
+        .auth-link { display: inline-block; margin-top: 18px; color: #5e7180; font-size: .88rem; text-decoration: none; }
+        .auth-link:hover { color: var(--auth-primary); }
+        .form-error { display: none; margin: 0 0 14px; text-align: right; font-size: .88rem; }
+        .otp-inputs { display: flex; justify-content: center; gap: 12px; margin: 4px 0 22px; direction: ltr; }
+        .otp-digit { width: 64px; height: 70px; border: 1px solid #dce6eb; border-radius: 17px; outline: none; background: #fbfdfe; color: var(--auth-ink); font-family: inherit; font-size: 1.8rem; font-weight: 800; text-align: center; caret-color: var(--auth-primary); transition: border-color .2s, box-shadow .2s, transform .2s; }
+        .otp-digit:focus { transform: translateY(-2px); border-color: var(--auth-primary); box-shadow: 0 0 0 4px rgba(8,127,140,.1); }
+        .otp-digit.filled { border-color: #8ac9c5; background: #f2fbfa; }
+        .otp-hint { margin: -8px 0 18px; color: var(--auth-muted); font-size: .84rem; }
+        .code-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 17px; font-size: .84rem; }
+        .code-actions a, #Resend { color: var(--auth-primary); text-decoration: none; }
+        .code-actions a:hover, #Resend:hover { text-decoration: underline; }
+        .timer { margin-top: 17px; color: var(--auth-muted); font-size: .84rem; }
+        .timer span { direction: ltr; display: inline-block; color: #344a5a; font-weight: 700; }
+        .hidden { display: none !important; }
+        .login-card .validation-summary-errors { text-align: right; font-size: .88rem; }
+        @@media (max-width: 480px) { body { padding: 14px; } .login-card { border-radius: 23px; } .otp-inputs { gap: 9px; } .otp-digit { width: min(17vw, 60px); height: 64px; border-radius: 14px; } }
     </style>
-    <partial name="_HeaderLink" />
 </head>
 <body>
-    <div class="login-card">
-        <!-- لوگوی بالای فرم -->
-        <img src="/FileUpload/Slider/logo-m.png" alt="لوگو" class="login-logo">
-
-        <h5>وارد شوید</h5>
+    <main class="login-card">
+        <div class="brand-mark"><img src="/FileUpload/Slider/logo-m.png" alt="لوگو" class="login-logo"></div>
+        <div class="eyebrow">دکتر مرادی · حساب کاربری</div>
+        <h1 class="login-title">@(ViewBag.OtpPurpose == "password-recovery" ? "بازیابی رمز عبور" : "ورود با پیامک")</h1>
+        <p class="login-description" id="loginDescription">شماره موبایلتان را وارد کنید تا کد ورود برایتان پیامک شود.</p>
 
         <!-- فرم شماره موبایل -->
         <form id="phoneForm">
             @Html.AntiForgeryToken()
+            <input type="hidden" id="otpPurpose" value="@(ViewBag.OtpPurpose ?? "first-login")" />
 
             <div asp-validation-summary="All" class="text-danger mb-3"></div>
-            <div id="phoneError" class="text-danger mb-3" style="display:none;">شماره نامعتبر است</div>
+            <div id="phoneError" class="text-danger form-error">شماره موبایل را به شکل صحیح وارد کنید.</div>
 
-            <div class="mb-3 text-start">
-                <label for="UserName" class="form-label text-end">کشور</label>
-                <div class="input-group">
+            <div class="mb-4 text-start">
+                <label for="UserName" class="field-label">شماره موبایل</label>
+                <div class="input-group phone-control">
                     <span class="input-group-text country-select">
                         <img src="/FileUpload/Doctor/IR.jpeg" alt="Iran">
                         +98
                     </span>
-                    <input type="tel" class="form-control text-start" id="UserName" name="UserName" placeholder="شماره موبایل">
+                    <input type="tel" class="form-control text-start" id="UserName" name="UserName" placeholder="0912 345 6789" autocomplete="tel-national" inputmode="tel" dir="ltr">
                 </div>
             </div>
      
+            @if (ViewBag.OtpPurpose != "password-recovery")
+            {
+                <a class="btn btn-outline-secondary w-100 mb-3" href="@Url.Action("PhonePasswordLogin", "Account", new { returnUrl })">
+                    ورود با رمز عبور
+                </a>
+            }
+
             <button type="submit" class="btn btn-primary w-100">
                 ارسال کد
             </button>
+            @if (ViewBag.OtpPurpose == "password-recovery")
+            {
+                <a class="auth-link" href="/PhonePasswordLogin">بازگشت به ورود با رمز عبور</a>
+            }
+            else
+            {
+                <a class="auth-link" href="/RecoverPassword">فراموشی رمز عبور</a>
+            }
         </form>
 
-        <!-- فرم کد تایید -->
         <form id="codeForm" class="hidden">
-            <div class="input-group mb-3">
-                <input type="tel" id="Code" class="form-control text-start" placeholder="کد تایید" />
+            <div class="otp-inputs" role="group" aria-label="کد چهاررقمی تایید">
+                <input class="otp-digit" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="رقم اول">
+                <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="رقم دوم">
+                <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="رقم سوم">
+                <input class="otp-digit" type="text" inputmode="numeric" maxlength="1" aria-label="رقم چهارم">
             </div>
+            <input type="hidden" id="Code">
+            <p class="otp-hint">کد ۴ رقمی ارسال‌شده را وارد کنید.</p>
             <button type="submit" class="btn btn-primary w-100">
                 تایید کد
             </button>
-            <a href="smslogin">شماره را اشتباه وارد کرده اید؟</a>
-            <!-- تایمر -->
+            <div class="code-actions">
+                <a href="@Url.Action("SMSLogin", "Account", new { returnUrl })" id="changePhone">تغییر شماره موبایل</a>
+                <a href="#" id="Resend">ارسال دوباره کد</a>
+            </div>
             <div id="timer" class="timer">زمان باقیمانده: <span id="timeLeft">2:00</span></div>
-            <a href="#" id="Resend">ارسال مجدد</a>
         </form>
-    </div>
+    </main>
 
     <!-- اسکریپت‌ها دقیقا مثل نسخه قبلی در انتهای بدنه -->
     <script src="~/MyFile/dist/js/JQuery.js"></script>
@@ -126,7 +125,7 @@
     <partial name="_ValidationScriptsPartial" />
     <partial name="_Message" />
  
-    <script src="~/js/ConfirmPhoneNumber.js"></script>
+    <script src="~/js/ConfirmPhoneNumber.js" asp-append-version="true"></script>
     <script src="~/js/shop/shoporder.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {

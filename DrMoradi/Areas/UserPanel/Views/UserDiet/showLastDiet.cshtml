@@ -3,9 +3,12 @@
 @model IEnumerable<UserDiet>
 
 @{
-    ViewData["Title"] = "showLastDiet";
-    var send = Model.Where(a => a.ParentId == 0 && a.Status == UserDietstatus.send).FirstOrDefault();
-    var last = Model.Where(a => a.Status == UserDietstatus.FillForm).OrderByDescending(a => a.CreateAt).FirstOrDefault();
+    ViewData["Title"] = "وضعیت درخواست رژیم";
+    var orders = Model?.OrderByDescending(a => a.CreateAt).ToList() ?? new List<UserDiet>();
+    var unpaid = orders.FirstOrDefault(a => a.Status == UserDietstatus.FillForm);
+    var unpaidIsSuspended = unpaid != null && unpaid.CreateAt <= DateTime.UtcNow.AddHours(-48);
+    var awaitingDelivery = orders.FirstOrDefault(a => a.Status == UserDietstatus.Pay);
+    var sent = orders.FirstOrDefault(a => a.Status == UserDietstatus.send);
 }
 
 <div class="container my-4">
@@ -15,52 +18,67 @@
             <h5 class="fw-bold text-primary">با سلام و خسته نباشید 🌿</h5>
             <hr />
 
-            @* --- حالت رژیم ارسال‌شده (send) --- *@
-            @if (send != null)
+            @if (unpaid != null)
             {
-                <div class="alert alert-success d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div>
-                        شما قبلاً این رژیم را دریافت نموده‌اید.
-                        در صورتی که قصد ادامه همان رژیم را دارید از دکمه ذیل استفاده کنید:
+                @if (unpaidIsSuspended)
+                {
+                    <div class="alert alert-secondary d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            <strong>این درخواست معلق شده است.</strong>
+                            شما ۴۸ ساعت پیش این فرم را پر کردید؛ لطفاً پاسخ‌ها را دوباره بررسی کنید. با تأیید، پاسخ وزن پاک می‌شود و می‌توانید فرم را دوباره تکمیل کنید.
+                        </div>
+                        <a class="btn btn-warning fw-bold"
+                           asp-action="ReviewExpiredDiet"
+                           asp-route-userDietId="@unpaid.Id">
+                            بازبینی و تکمیل مجدد
+                        </a>
                     </div>
-                    <a class="btn btn-success fw-bold"
-                       asp-action="Index"
-                       asp-route-DietId="@send.DietId"
-                       asp-route-ParentId="@send.Id">
-                        <i class="bi bi-arrow-repeat me-1"></i> رژیم بعدی
-                    </a>
-                </div>
-            }
-
-            @* --- حالت فرم پرشده (FillForm) --- *@
-            @if (last != null)
-            {
-                <div class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div>
-                        شما قبلاً این فرم را پر کرده‌اید و فقط کافیست مرحله پرداخت را انجام دهید:
+                }
+                else
+                {
+                    <div class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            فرم این درخواست قبلاً تکمیل شده و پرداخت آن باقی مانده است. برای همین گیرنده فرم جدیدی باز نمی‌شود.
+                        </div>
+                        <a class="btn btn-danger fw-bold"
+                           asp-action="StartPayment"
+                           asp-controller="UserPanel"
+                           asp-route-UserDietId="@unpaid.Id">
+                            <i class="bi bi-credit-card-fill me-1"></i> ادامه به پرداخت
+                        </a>
                     </div>
-                    <a class="btn btn-danger fw-bold"
-                       asp-action="StartPayment"
-                       asp-controller="UserPanel"
-                       asp-route-UserDietId="@last.Id">
-                        <i class="bi bi-credit-card-fill me-1"></i> پرداخت
-                    </a>
-                </div>
+                }
             }
-
-            @* --- حالت در انتظار پرداخت (Pay) --- *@
-            @if (Model.Any(a => a.Status == UserDietstatus.Pay))
+            else if (awaitingDelivery != null)
             {
                 <div class="alert alert-info d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                     <div>
-                        شما یک رژیم در انتظار پرداخت دارید، لطفاً منتظر دریافت پیامک باشید.
+                        پرداخت این درخواست ثبت شده و رژیم در انتظار آماده‌سازی و ارسال است.
                     </div>
                     <a class="btn btn-outline-success fw-bold"
                        asp-action="MyDiet"
                        asp-controller="UserDiet">
-                        <i class="bi bi-journal-medical me-1"></i> رژیم‌های من
+                        <i class="bi bi-journal-medical me-1"></i> مشاهده رژیم‌های من
                     </a>
                 </div>
+            }
+            else if (sent != null)
+            {
+                <div class="alert alert-success d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                    <div>
+                        این گیرنده قبلاً رژیم دریافت کرده است. اگر قصد ادامه‌ی رژیم را دارید از فرم بعدی استفاده کنید.
+                    </div>
+                    <a class="btn btn-success fw-bold"
+                       asp-action="ChooseRecipient"
+                       asp-route-DietId="@sent.DietId"
+                       asp-route-ParentId="@sent.Id">
+                        <i class="bi bi-arrow-repeat me-1"></i> فرم رژیم بعدی
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">برای این گیرنده سفارش فعالی پیدا نشد.</div>
             }
 
             <hr class="my-3" />
@@ -70,8 +88,8 @@
                 <div>
                     در صورتی که قصد دارید این رژیم را برای شخصی غیر از خودتان دریافت نمایید، از دکمه ذیل استفاده کنید:
                 </div>
-                <a asp-action="Index"
-                   asp-route-DietId="@Model.First().DietId"
+                <a asp-action="ChooseRecipient"
+                   asp-route-DietId="@(orders.FirstOrDefault()?.DietId ?? 0)"
                    class="btn btn-primary fw-bold">
                     <i class="bi bi-person-plus-fill me-1"></i> نمایش فرم
                 </a>

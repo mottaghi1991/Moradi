@@ -1,0 +1,48 @@
+@model Application.Admin.UserSupport.SupportUserSearchPage
+@{
+    ViewData["Title"] = "بررسی حساب کاربر";
+}
+
+<div class="card border-primary">
+    <div class="card-header"><h3 class="card-title">بررسی حساب و سوابق کاربر</h3></div>
+    <div class="card-body">
+        <p class="text-muted">با شماره موبایل، نام، ایمیل یا شناسه کاربر جستجو کنید. جستجو حداقل دو نویسه می‌خواهد و حداکثر ۳۰ نتیجه نشان می‌دهد.</p>
+        <form method="get" asp-area="Admin" asp-controller="UserSupport" asp-action="Index" class="row g-2 mb-4">
+            <div class="col-md-8">
+                <label for="term" class="form-label">عبارت جستجو</label>
+                <input id="term" name="term" value="@Model.Term" class="form-control" autocomplete="off" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">جستجو</button>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Term) && Model.Term.Trim().Length < 2)
+        {
+            <div class="alert alert-info">برای جستجو دست‌کم دو نویسه وارد کنید.</div>
+        }
+        else if (Model.Results.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>شناسه</th><th>نام</th><th>موبایل</th><th>ایمیل</th><th>پروفایل فعال</th><th>تعداد رژیم</th><th>وضعیت</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var user in Model.Results)
+                    {
+                        <tr>
+                            <td>@user.UserId</td><td>@user.FullName</td><td dir="ltr">@user.Mobile</td><td dir="ltr">@user.Email</td>
+                            <td>@user.ProfileCount</td><td>@user.DietCount</td>
+                            <td>@(user.IsActive ? "فعال" : "غیرفعال")</td>
+                            <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-userId="@user.UserId">مشاهده سوابق</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.Term) && Model.Term.Trim().Length >= 2)
+        {
+            <div class="alert alert-warning">کاربری با این مشخصات پیدا نشد.</div>
+        }
+    </div>
+</div>

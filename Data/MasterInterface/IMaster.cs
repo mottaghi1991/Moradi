@@ -1,6 +1,7 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.EntityFrameworkCore.Storage;
 using System;
+using System.Data;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
@@ -28,6 +29,7 @@ namespace Data.MasterInterface
         Task<bool> BulkeInsertAsync(List<T> ListOfbulk);
         Task<bool> BulkeDeleteAsync(IEnumerable<T> ListOfbulk);
         Task<IDbContextTransaction> BeginTransactionAsync();
+        Task<IDbContextTransaction> BeginTransactionAsync(IsolationLevel isolationLevel);
         void DetachEntity<TEntity>(TEntity entity);
     }
 }

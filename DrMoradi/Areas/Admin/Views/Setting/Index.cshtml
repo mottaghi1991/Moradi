@@ -1,8 +1,12 @@
-﻿@model Core.Dto.ViewModel.Admin.SettingDto.SettingVm
+@model Application.Legacy.Dto.ViewModel.Admin.SettingDto.SettingVm
 
 @{
     ViewData["Title"] = "Index";
     Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section style {
+    <link href="~/Common/ckeditor5/ckeditor5.css" rel="stylesheet" />
 }
 
 @if (TempData["Success"] != null)
@@ -10,9 +14,7 @@
     <div class="col-md-3">
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             @TempData["Success"]
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     </div>
 }
@@ -21,15 +23,13 @@
     <div class="col-md-3">
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             @TempData["Error"]
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     </div>
 
 }
 <div class="col-md-12">
-    <div class="card card-info">
+    <div class="card border-info">
         <div class="card-header">
             <h3 class="card-title">تنظیمات</h3>
         </div>
@@ -43,30 +43,30 @@
                     <input type="hidden" asp-for="Id" />
                     <div class="col-md-3">
 
-                        <div class="form-group">
+                        <div class="mb-3">
                             <img src="@Model.Logo" style="height: 20px" />
-                            <label asp-for="Logo" class="control-label"></label>
+                            <label asp-for="Logo" class="form-label"></label>
                             <input asp-for="LogoFile" class="form-control" />
                             <span asp-validation-for="Logo" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="Number1" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="Number1" class="form-label"></label>
                             <input asp-for="Number1" class="form-control" />
                             <span asp-validation-for="Number1" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="Number2" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="Number2" class="form-label"></label>
                             <input asp-for="Number2" class="form-control" />
                             <span asp-validation-for="Number2" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="Mobile" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="Mobile" class="form-label"></label>
                             <input asp-for="Mobile" class="form-control" />
                             <span asp-validation-for="Mobile" class="text-danger"></span>
                         </div>
@@ -77,30 +77,30 @@
                     </div>
                     <div class="row">
                         <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="Email" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
                             <input asp-for="Email" class="form-control" />
                             <span asp-validation-for="Email" class="text-danger"></span>
                         </div>
                         </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="MainBannerAddress" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="MainBannerAddress" class="form-label"></label>
                             <input asp-for="MainBannerAddress" class="form-control" />
                             <span asp-validation-for="MainBannerAddress" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="MainBanner" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="MainBanner" class="form-label"></label>
                             <input asp-for="MainBannerFile" class="form-control" type="file" />
                             <span asp-validation-for="MainBanner" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
 
-                        <div class="form-group">
-                            <label asp-for="MapAddress" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="MapAddress" class="form-label"></label>
                             <input asp-for="MapAddress" class="form-control" />
                             <span asp-validation-for="MapAddress" class="text-danger"></span>
                         </div>
@@ -109,30 +109,30 @@
 
                 <div class="row">
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="IconFirst" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconFirst" class="form-label"></label>
                             <input asp-for="IconFirstFile" class="form-control" type="file" />
                             <span asp-validation-for="IconFirst" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="IconFirstLink" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconFirstLink" class="form-label"></label>
                             <input asp-for="IconFirstLink" class="form-control" style="direction:ltr" />
                             <span asp-validation-for="IconFirstLink" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="IconSecond" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconSecond" class="form-label"></label>
                             <input asp-for="IconSecondFile" class="form-control" type="file" />
                             <span asp-validation-for="IconSecond" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
 
-                        <div class="form-group">
-                            <label asp-for="IconSecondLink" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconSecondLink" class="form-label"></label>
                             <input asp-for="IconSecondLink" class="form-control" style="direction:ltr" />
                             <span asp-validation-for="IconSecondLink" class="text-danger"></span>
                         </div>
@@ -140,29 +140,29 @@
                 </div>
                 <div class="row">
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="IconThird" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconThird" class="form-label"></label>
                             <input asp-for="IconThirdFile" class="form-control" type="file" />
                             <span asp-validation-for="IconThird" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="IconSecondLink" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="IconSecondLink" class="form-label"></label>
                             <input asp-for="IconSecondLink" class="form-control" style="direction:ltr" />
                             <span asp-validation-for="IconSecondLink" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="SiteName" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="SiteName" class="form-label"></label>
                             <input asp-for="SiteName" class="form-control" />
                             <span asp-validation-for="SiteName" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="form-group">
-                            <label asp-for="ShowBlog" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="ShowBlog" class="form-label"></label>
                             <input asp-for="ShowBlog" class="form-control" />
                             <span asp-validation-for="ShowBlog" class="text-danger"></span>
                         </div>
@@ -178,8 +178,8 @@
                 <div class="row">
                     <div class="col-12">
 
-                        <div class="form-group">
-                            <label asp-for="Address" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label"></label>
                             <input asp-for="Address" class="form-control" />
                             <span asp-validation-for="Address" class="text-danger"></span>
                         </div>
@@ -189,8 +189,8 @@
                 <div class="row">
                     <div class="col-12">
 
-                        <div class="form-group">
-                            <label asp-for="WorkTime" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="WorkTime" class="form-label"></label>
                             <input asp-for="WorkTime" class="form-control" />
                             <span asp-validation-for="WorkTime" class="text-danger"></span>
                         </div>
@@ -200,15 +200,15 @@
                 <div class="row">
                     <div class="col-12">
 
-                        <div class="form-group">
-                            <label asp-for="FooterDescript" class="control-label"></label>
-                            <textarea asp-for="FooterDescript" class="form-control" cols="3" rows="5"></textarea>
+                        <div class="mb-3">
+                            <label asp-for="FooterDescript" class="form-label"></label>
+                            <textarea asp-for="FooterDescript" class="form-control" cols="3" rows="5" data-rich-text-editor="true"></textarea>
                             <span asp-validation-for="FooterDescript" class="text-danger"></span>
                         </div>
                     </div>
 
                 </div>
-                    <div class="form-group">
+                    <div class="mb-3">
                         <input type="submit" value="ثبت" class="btn btn-info" />
 
                     </div>
@@ -224,6 +224,7 @@
 
 
 @section Scripts {
+    <script type="module" src="~/js/richTextEditor.js"></script>
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }

@@ -1,11 +1,11 @@
-﻿@model Core.Dto.Shop.Batch.BatchAddVM
+@model Application.Legacy.Dto.Shop.Batch.BatchAddVM
 @{
     ViewData["Title"] = "AddBatch";
 }
 
 
 <div class="col-md-12">
-    <div class="card card-success">
+    <div class="card border-success">
         <div class="card-header">
             <h3 class="card-title">ورود کالا </h3>
         </div>
@@ -13,38 +13,38 @@
             <form asp-action="AddBatch"  class="m-3" method="post" >
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <input type="hidden" asp-for="ProductID"/>
-                <div class="form-row">
+                <div class="row g-3">
                     <!-- فیلدهای کوچکتر در ردیف اول -->
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="Price" class="control-label"></label>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="Price" class="form-label"></label>
                         <input asp-for="Price" class="form-control" />
                         <span asp-validation-for="Price" class="text-danger"></span>
                     </div>
 
 
                     <!-- فیلدهای تصویر و فعال بودن -->
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="Stock" class="control-label"></label>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="Stock" class="form-label"></label>
                         <input  asp-for="Stock" class="form-control" />
                         <span asp-validation-for="Stock" class="text-danger"></span>
                     </div>
 
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="OffPricePercent" class="control-label"></label>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="OffPricePercent" class="form-label"></label>
                         <input asp-for="OffPricePercent" class="form-control"/>
                         <span asp-validation-for="OffPricePercent" class="text-danger"></span>
                     </div>
 
                 </div>
 
-                <div class="form-row">
-                    <div class="col-md-3 col-12 form-group">
-                        <label asp-for="CreateDate" class="control-label"></label>
+                <div class="row g-3">
+                    <div class="col-md-3 col-12 mb-3">
+                        <label asp-for="CreateDate" class="form-label"></label>
                         <input name="CreateDate" id="txtDate" class="form-control" />
                         <span asp-validation-for="CreateDate" class="text-danger"></span>
                     </div>
-                    <div class="col-md-3 col-12 form-group">
-                        <label asp-for="IsActive" class="control-label"></label>
+                    <div class="col-md-3 col-12 mb-3">
+                        <label asp-for="IsActive" class="form-label"></label>
                         <input asp-for="IsActive" class="form-control" />
                         <span asp-validation-for="IsActive" class="text-danger"></span>
                     </div>
@@ -58,7 +58,7 @@
 
 
                 <!-- دکمه ارسال -->
-                <div class="form-group">
+                <div class="mb-3">
                     <input type="submit" value="ثبت" class="btn btn-success" />
                 </div>
             </form>

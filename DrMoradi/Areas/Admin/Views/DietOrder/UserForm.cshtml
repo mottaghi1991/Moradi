@@ -1,62 +1,134 @@
-﻿@using Core.Dto.ViewModel.Dr
+@using Application.Legacy.Dto.ViewModel.Dr
+@using Application.Legacy.Extensions
+@using System.Text.Json
 @model ShowUserFormVM
 
 @{
-    ViewData["Title"] = "UserForm";
+    ViewData["Title"] = "فرم‌های رژیم کاربر";
 }
 
-<div class="card card-primary">
-    <div class="card-header">
-        <h3 class="card-title">لیست سفارشات</h3>
-    </div>
-    <div class="card-body">
+@section style {
+    <style>
+        .user-form-page { --form-ink:#182230; --form-muted:#718096; --form-line:#e8edf3; color:var(--form-ink); }
+        .form-page-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; }
+        .form-page-head h2 { font-size:1.35rem; font-weight:800; margin:0 0 .35rem; }
+        .form-page-head p { color:var(--form-muted); margin:0; }
+        .form-workspace { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:1rem; align-items:start; }
+        .form-panel { background:#fff; border:1px solid var(--form-line); border-radius:18px; box-shadow:0 8px 28px rgba(28,44,64,.06); overflow:hidden; }
+        .form-panel-head { padding:1rem 1.2rem; border-bottom:1px solid var(--form-line); }
+        .form-panel-head h3 { margin:0; font-size:1rem; font-weight:800; }
+        .history-list { padding:.65rem; display:grid; gap:.45rem; }
+        .history-item { display:block; text-decoration:none!important; border:1px solid transparent; border-radius:12px; padding:.85rem; color:var(--form-ink)!important; transition:.15s ease; }
+        .history-item:hover { background:#f7f9fc; border-color:var(--form-line); }
+        .history-item.active { background:#eef5ff; border-color:#b9d3fa; }
+        .history-item-top { display:flex; justify-content:space-between; gap:.5rem; align-items:center; }
+        .history-title { font-weight:750; }
+        .history-date { font-size:.78rem; color:var(--form-muted); margin-top:.45rem; }
+        .history-badge { font-size:.7rem; border-radius:999px; padding:.2rem .55rem; background:#edf1f6; color:#536273; white-space:nowrap; }
+        .history-item.active .history-badge { background:#d9e9ff; color:#1456a0; }
+        .form-detail-panel { min-height:420px; }
+        .form-loading { padding:4rem 1rem; text-align:center; color:var(--form-muted); }
+        @@media(max-width:900px) { .form-workspace { grid-template-columns:1fr; } .form-history { grid-row:2; } .form-details { grid-row:1; } }
+        @@media(max-width:600px) { .form-page-head { align-items:flex-start; flex-direction:column; } }
+    </style>
+}
 
-        @* دکمه‌ها *@
-        @{
-            var index = 0;
-        }
-        @foreach (var item in Model.userDiets)
-        {
-            if (index == 0)
-            {
-                <a href="#" class="btn btn-primary load-form" data-id="@item.Id">فرم اولیه</a>
-            }
-            else
-            {
-                <a href="#" class="btn btn-info load-form" data-id="@item.Id">فرم ثانویه</a>
-            }
-            index++;
-        }
-
-        <hr />
-
-        @* بخش لود اولیه با دیتا پیش‌فرض *@
-        <div id="user-form-container">
-            <partial name="_UserFormDetails" model="Model" />
+<div class="user-form-page" dir="rtl">
+    <div class="form-page-head">
+        <div>
+            <h2>فرم‌ها و سوابق رژیم</h2>
+            <p>فرم جاری را ببینید یا برای مرور پاسخ‌های قبلی، یکی از سوابق را انتخاب کنید.</p>
         </div>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-controller="DietOrder">بازگشت به سفارش‌ها</a>
+    </div>
 
-        <a class="btn btn-info mt-3" asp-action="Index" asp-controller="DietOrder">بازگشت به لیست</a>
+    <section class="form-panel mb-3" aria-label="روند تغییر وزن">
+        <div class="form-panel-head"><h3>روند تغییر وزن کاربر</h3></div>
+        @if (Model.WeightChartValues.Count > 0)
+        {
+            <div class="p-3"><div style="height:280px"><canvas id="userWeightChart" role="img" aria-label="نمودار تغییر وزن بر اساس فرم‌های ثبت‌شده"></canvas></div></div>
+            <div class="px-3 pb-3 text-muted small">مقادیر از پاسخ سؤال وزن در فرم‌های کاربر خوانده شده‌اند؛ شناسه فرم در برچسب هر نقطه آمده است.</div>
+        }
+        else
+        {
+            <div class="p-3 text-muted">برای این کاربر هنوز وزن معتبری در فرم‌ها ثبت نشده است.</div>
+        }
+    </section>
+
+    <div class="form-workspace">
+        <section class="form-panel form-details" aria-label="جزئیات فرم انتخاب‌شده">
+            <div id="user-form-container" class="form-detail-panel">
+                <partial name="_UserFormDetails" model="Model" />
+            </div>
+        </section>
+
+        <aside class="form-panel form-history" aria-label="سوابق فرم‌های رژیم">
+            <div class="form-panel-head"><h3>سوابق رژیم</h3></div>
+            <nav class="history-list">
+                @foreach (var item in Model.userDiets.OrderByDescending(x => x.CreateAt))
+                {
+                    var isCurrent = item.Id == Model.CurrentUserDietId;
+                    var status = item.Status switch
+                    {
+                        Domain.UserDietstatus.FillForm => "در انتظار پرداخت",
+                        Domain.UserDietstatus.Pay => "پرداخت‌شده",
+                        Domain.UserDietstatus.send => "ارسال‌شده",
+                        _ => "ثبت‌شده"
+                    };
+                    <a href="#" class="history-item load-form @(isCurrent ? "active" : "")" data-id="@item.Id" aria-current="@(isCurrent ? "true" : "false")">
+                        <span class="history-item-top">
+                            <span class="history-title">@(item.ParentId == 0 ? "فرم اولیه" : "فرم پیگیری")</span>
+                            <span class="history-badge">@status</span>
+                        </span>
+                        <span class="history-date d-block">@(item.CreateAt.ToPersianLong())</span>
+                    </a>
+                }
+            </nav>
+        </aside>
     </div>
 </div>
 
 @section Scripts {
+    @if (Model.WeightChartValues.Count > 0)
+    {
+        <script src="~/MyFile/dist/js/plugins/chartjs2/Chart.bundle.min.js"></script>
+        <script>
+            (function () {
+                var labels = @Html.Raw(JsonSerializer.Serialize(Model.WeightChartLabels));
+                var weights = @Html.Raw(JsonSerializer.Serialize(Model.WeightChartValues));
+                new Chart(document.getElementById('userWeightChart').getContext('2d'), {
+                    type: 'line',
+                    data: { labels: labels, datasets: [{
+                        label: 'وزن (کیلوگرم)', data: weights,
+                        borderColor: '#2864c5', backgroundColor: 'rgba(40, 100, 197, .12)',
+                        pointBackgroundColor: '#2864c5', pointRadius: 5, fill: true, lineTension: .25
+                    }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        tooltips: { callbacks: { label: function (item) { return Number(item.yLabel).toLocaleString('fa-IR') + ' کیلوگرم'; } } },
+                        scales: {
+                            xAxes: [{ ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 } }],
+                            yAxes: [{ scaleLabel: { display: true, labelString: 'کیلوگرم' }, ticks: { callback: function (value) { return Number(value).toLocaleString('fa-IR'); } } }]
+                        }
+                    }
+                });
+            })();
+        </script>
+    }
     <script>
         $(document).on('click', '.load-form', function (e) {
             e.preventDefault();
+            const selected = $(this);
+            const userDietId = selected.data('id');
+            const url = '@Url.Action("LoadUserFormDetails", "DietOrder", new { area = "Admin" })';
 
-            var userDietId = $(this).data('id');
-            var url = '@Url.Action("LoadUserFormDetails", "DietOrder","Admin")';
-
-            // لودر موقت
-            $('#user-form-container').html('<div class="text-center p-3">در حال بارگذاری...</div>');
+            $('.load-form').removeClass('active').attr('aria-current', 'false');
+            selected.addClass('active').attr('aria-current', 'true');
+            $('#user-form-container').html('<div class="form-loading" role="status">در حال بارگذاری فرم…</div>');
 
             $.get(url, { UserDietId: userDietId })
-                .done(function (data) {
-                    $('#user-form-container').html(data);
-                })
-                .fail(function () {
-                    $('#user-form-container').html('<div class="alert alert-danger">خطا در بارگذاری اطلاعات کاربر</div>');
-                });
+                .done(function (data) { $('#user-form-container').html(data); })
+                .fail(function () { $('#user-form-container').html('<div class="alert alert-danger m-3">بارگذاری فرم انجام نشد. دوباره تلاش کنید.</div>'); });
         });
     </script>
 }

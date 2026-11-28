@@ -1,5 +1,5 @@
-﻿using Core.Interface.Store;
-using Core.Service.Interface.Dr;
+using Application.Shop;
+using Application.Dr;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 

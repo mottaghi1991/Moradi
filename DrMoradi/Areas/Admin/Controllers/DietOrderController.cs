@@ -1,16 +1,18 @@
-﻿using Core.Dto.ViewModel.Dr;
-using Core.Dto.ViewModel.Dr.DietVm;
-using Core.Dto.ViewModel.Dr.DietVM;
-using Core.Dto.ViewModel.main;
-using Core.Dto.ViewModel.User;
-using Core.Extention;
-using Core.Interface.Sms;
-using Core.Service.Interface.Dr;
-using Core.Service.Interface.Users;
+using Application.Legacy.Dto.ViewModel.Dr;
+using Application.Legacy.Dto.ViewModel.Dr.DietVm;
+using Application.Legacy.Dto.ViewModel.Dr.DietVM;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Dto.ViewModel.User;
+using Application.Legacy.Extensions;
+using Application.Sms;
+using Application.Dr;
+using Application.Dr;
+using Application.Users;
 using Domain;
 using Domain.Dr;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using System.Globalization;
 using WebStore.Base;
 
 namespace DrMoradi.Areas.Admin.Controllers
@@ -22,11 +24,12 @@ namespace DrMoradi.Areas.Admin.Controllers
         private readonly IQuestion _question;
         private readonly IUserAnswer _userAnswer;
         private readonly ISendDiet _sendDiet;
-        private readonly IFileList _fileList;
+        private readonly IFileListService _fileList;
         private readonly ILogger<DietOrderController> _logger;
+        private readonly ILogger _auditLogger;
         private readonly ISms _sms;
         private readonly IUser _user;
-        public DietOrderController(IUserDiet userDiet, IQuestion question, IUserAnswer userAnswer, ISendDiet sendDiet, IFileList fileList, ILogger<DietOrderController> logger, ISms sms, IUser user)
+        public DietOrderController(IUserDiet userDiet, IQuestion question, IUserAnswer userAnswer, ISendDiet sendDiet, IFileListService fileList, ILogger<DietOrderController> logger, ILoggerFactory loggerFactory, ISms sms, IUser user)
         {
             _userDiet = userDiet;
             _question = question;
@@ -34,11 +37,12 @@ namespace DrMoradi.Areas.Admin.Controllers
             _sendDiet = sendDiet;
             _fileList = fileList;
             _logger = logger;
+            _auditLogger = loggerFactory.CreateLogger("SecurityAudit.UserDataAccess");
             _sms = sms;
             _user = user;
         }
 
-        public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus = "Pay",int pageNumber = 1,int pageSize = 10)
+        public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus = "all",int pageNumber = 1,int pageSize = 10)
         {
             
             
@@ -74,16 +78,47 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return NotFound();
 
             }
-            var UserDietList = await _userDiet.GetAllParentAndChild(UserDietId);
-            var userifno =await _userDiet.GetUserInfoByuserDietId(UserDietId);
-        
+            _auditLogger.LogInformation(EventIdList.Read,
+                "Admin {AdminUserId} viewed diet form for user {TargetUserId}; UserDietId={UserDietId}",
+                User.GetUserId(), order.UserId, UserDietId);
+            var userDietList = (await _userDiet.GetAllParentAndChild(UserDietId) ?? Enumerable.Empty<UserDiet>())
+                .Append(order)
+                .GroupBy(diet => diet.Id)
+                .Select(group => group.First())
+                .OrderByDescending(diet => diet.CreateAt)
+                .ToList();
+            var userifno = await _userDiet.GetUserInfoByuserDietId(UserDietId);
+
+            var weightPoints = new List<(DateTime Date, int Id, decimal Weight)>();
+            foreach (var diet in userDietList)
+            {
+                var answers = await _userAnswer.GetUserAnswerByUserIdAndUserDietId(order.UserId, diet.Id);
+                var weightAnswer = answers.FirstOrDefault(answer =>
+                    !string.IsNullOrWhiteSpace(answer.QuestionText) && answer.QuestionText.Contains("وزن", StringComparison.OrdinalIgnoreCase));
+                if (weightAnswer == null) continue;
+
+                var normalizedWeight = weightAnswer.Answer?.Trim()
+                    .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3').Replace('۴', '4')
+                    .Replace('۵', '5').Replace('۶', '6').Replace('۷', '7').Replace('۸', '8').Replace('۹', '9')
+                    .Replace('٫', '.').Replace(',', '.');
+                if (decimal.TryParse(normalizedWeight, NumberStyles.Number, CultureInfo.InvariantCulture, out var weight) && weight > 0 && weight <= 500)
+                    weightPoints.Add((diet.CreateAt, diet.Id, weight));
+            }
+
             ShowUserFormVM obj = new ShowUserFormVM()
             {
                 UserId = order.UserId,
-                userDiets = UserDietList,
-                UserFile = await _fileList.GetALlfileByUserDietId(UserDietId, true),
+                userDiets = userDietList,
+                UserFile = await _fileList.GetByUserDietAsync(UserDietId, true),
                 showUserAnswerVMs = await _userAnswer.GetUserAnswerByUserIdAndUserDietId(order.UserId, UserDietId),
-                UserIfo= userifno
+                UserIfo= userifno,
+                ProfileRelationship = order.Profile?.Relationship,
+                CurrentForm = order,
+                CurrentUserDietId = order.Id,
+                WeightChartLabels = weightPoints.OrderBy(point => point.Date).ThenBy(point => point.Id)
+                    .Select(point => point.Date.ToPersian() + " (" + point.Id + ")").ToList(),
+                WeightChartValues = weightPoints.OrderBy(point => point.Date).ThenBy(point => point.Id)
+                    .Select(point => point.Weight).ToList()
             };
 
             _logger.LogInformation(EventIdList.Read, "فرم کاربر {UserId} برای رژیم {UserDietId} آماده نمایش است", order.UserId, UserDietId);
@@ -98,13 +133,19 @@ namespace DrMoradi.Areas.Admin.Controllers
             if (order == null)
                 return NotFound();
 
+            _auditLogger.LogInformation(EventIdList.Read,
+                "Admin {AdminUserId} viewed diet form details for user {TargetUserId}; UserDietId={UserDietId}",
+                User.GetUserId(), order.UserId, UserDietId);
             var userInfo = await _userDiet.GetUserInfoByuserDietId(UserDietId);
 
             var obj = new ShowUserFormVM()
             {
-                UserFile = await _fileList.GetALlfileByUserDietId(UserDietId, true),
+                UserFile = await _fileList.GetByUserDietAsync(UserDietId, true),
                 showUserAnswerVMs = await _userAnswer.GetUserAnswerByUserIdAndUserDietId(order.UserId, UserDietId),
-                UserIfo = userInfo
+                UserIfo = userInfo,
+                ProfileRelationship = order.Profile?.Relationship,
+                CurrentForm = order,
+                CurrentUserDietId = order.Id
             };
 
             return PartialView("_UserFormDetails", obj);
@@ -121,7 +162,7 @@ namespace DrMoradi.Areas.Admin.Controllers
 
             }
             var send = await _sendDiet.GetSendDietByUserDietId(UserDietId);
-            ViewBag.File = await _fileList.GetALlfileByUserDietId(UserDietId, false);
+            ViewBag.File = await _fileList.GetByUserDietAsync(UserDietId, false);
             return View(new SendDiet()
             {
                 UserDietId = UserDietId,
@@ -208,7 +249,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return Json(new { fileName });
             }
             var filePath = FileResult.FilePath;
-            await _fileList.InsertFile(new FileList()
+            await _fileList.AddAsync(new FileList()
             {
                 File = filePath,
                 UserDietId = UserDietId,
@@ -229,7 +270,7 @@ namespace DrMoradi.Areas.Admin.Controllers
 
             try
             {
-                bool dbDeleted = await _fileList.deleteFile("/FileUpload/Attachment/" + fileName);
+                bool dbDeleted = await _fileList.DeleteByPathAsync("/FileUpload/Attachment/" + fileName);
                 if (!dbDeleted)
                 {
                     var vm = new FileUploadResult

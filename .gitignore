@@ -36,3 +36,9 @@ msbuild.wrn
 
 # Visual Studio 2015
 .vs/
+/.tmp-build-verify
+/DrMoradi/wwwroot/SeriLog
+/.build-check
+/DrMoradi/App_Data/Logs
+/DrMoradi/App_Data
+/DrMoradi/wwwroot/FileUpload

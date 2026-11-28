@@ -1,8 +1,8 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.Dr.DietVm;
-using Core.Dto.ViewModel.main;
-using Core.Extention;
-using Core.Service.Interface.MainPage;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.Dr.DietVm;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Extensions;
+using Application.MainPage;
 using Domain.Dr;
 using Domain.Main;
 using Microsoft.AspNetCore.Authorization;
@@ -17,10 +17,10 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Authorize]
     public class PopUpController : BaseController
     {
-        private readonly IPopUp _popUp;
+        private readonly IPopUpService _popUp;
         private readonly IMapper _mapper;
 
-        public PopUpController(IPopUp popUp, IMapper mapper)
+        public PopUpController(IPopUpService popUp, IMapper mapper)
         {
             _popUp = popUp;
             _mapper = mapper;
@@ -28,7 +28,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            return View(await _popUp.GetAllPopUps());
+            return View(await _popUp.GetAllAsync());
         }
         [HttpGet]
         public IActionResult Add()
@@ -93,7 +93,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         {
             if(PopId <= 0)
                 return NotFound();
-            var pop=await _popUp.GetPopById(PopId);
+            var pop=await _popUp.GetByIdAsync(PopId);
             if (pop == null)
                 return NotFound();
 
@@ -107,7 +107,10 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 return View(upVm);
             }
-            var old =await _popUp.GetPopById(upVm.Id);
+            var old =await _popUp.GetByIdAsync(upVm.Id);
+            if (old == null)
+                return NotFound();
+
             var oldFilePath = old.Image;
 
             string newFilePath = null;
@@ -160,7 +163,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Delete(int PopId)
         {
-            var pop =await _popUp.GetPopById(PopId);
+            var pop =await _popUp.GetByIdAsync(PopId);
             if (pop == null)
                 return NotFound();
             var result =await _popUp.DeleteAsync(pop);

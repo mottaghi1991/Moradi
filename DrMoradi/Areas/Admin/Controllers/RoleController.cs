@@ -1,5 +1,6 @@
-﻿using System;
-using Core.Dto.ViewModel.Admin.Role;
+using System;
+using Application.Legacy.Dto.ViewModel.Admin.Role;
+using Application.Legacy.Enums;
 using System.Collections.Generic;
 using System.Linq;
 using Domain.User;
@@ -7,10 +8,10 @@ using Domain.User.Permission;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Core.Service.Interface.Admin;
-using Core.Service.Interface.Users;
+using Application.Admin;
+using Application.Users;
 using WebStore.Base;
-using Core.Interface.Admin;
+using Application.Admin;
 using Microsoft.AspNetCore.Authorization;
 using System.Threading.Tasks;
 
@@ -134,7 +135,6 @@ namespace PersonalSite.Areas.Admin.Controllers
             };
             return View(obj);
         }
-
         [HttpPost]
         public async  Task<IActionResult> UserRole(List<int> UserList, int RoleId)
         {
@@ -193,42 +193,29 @@ namespace PersonalSite.Areas.Admin.Controllers
             return View(obj);
         }
         [HttpPost]
-        public async Task<IActionResult> RolePermission(List<int> PermissionList, int RoleId)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RolePermission(List<int>? PermissionList, int RoleId)
         {
-            var deletedata =await _permission.GetPermissionOfRoleAsync(RoleId);
-            if (deletedata.Any())
+            if (await _role.GetRoleAsync(RoleId) == null)
             {
-                if (await _permission.BulkDeleteAsync(deletedata.ToList())!=true)
-                {
-                    TempData["Error"] = "خطایی رخ داده است";
-                    return RedirectToAction("RolePermission", new { RoleId = RoleId });
-                }
-
-
+                return NotFound();
             }
-            List<RolePermission> list = new List<RolePermission>();
-            foreach (int i in PermissionList)
-            {
-                list.Add(new RolePermission()
-                {
-                    RoleId = RoleId,
-                    PermissionListId = i
-                });
-            }
-            list.AddRange(list);
 
-            var obj = await _permission.BulkInsertAsync(list);
-            if (obj)
+            var saved = await _permission.ReplaceForRoleAsync(
+                RoleId,
+                PermissionList ?? new List<int>(),
+                MenuStatus.permission);
+
+            if (saved)
             {
-                TempData["Success"] = "عملیات با موفقیت انجام گردید";
+                TempData["Success"] = "دسترسی‌های گروه با موفقیت ذخیره شد.";
                 return RedirectToAction("Index", "Role");
             }
-            else
-            {
-                TempData["Error"] = "خطایی رخ داده است";
-                return RedirectToAction("Index", "Role");
-            }
+
+            TempData["Error"] = "ذخیره دسترسی‌ها ناموفق بود؛ دسترسی‌های قبلی حفظ شدند.";
+            return RedirectToAction("RolePermission", new { RoleId });
         }
+        [HttpGet]
         public async Task<IActionResult> RoleMenu(int RoleId)
         {
             var Role = await _role.GetRoleAsync(RoleId);
@@ -246,40 +233,27 @@ namespace PersonalSite.Areas.Admin.Controllers
             return View(obj);
         }
         [HttpPost]
-        public async Task<IActionResult> RoleMenu(List<int> PermissionList, int RoleId)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RoleMenu(List<int>? PermissionList, int RoleId)
         {
-            var deletedata =await _permission.GetMenuOfRoleAsync(RoleId);
-            if (deletedata.Any())
+            if (await _role.GetRoleAsync(RoleId) == null)
             {
-                if (await  _permission.BulkDeleteAsync(deletedata.ToList())!=true)
-                {
-                    TempData["Error"] = "خطایی رخ داده است";
-                    return RedirectToAction("RolePermission", new { RoleId = RoleId });
-                }
-
+                return NotFound();
             }
-            List<RolePermission> list = new List<RolePermission>();
-            foreach (int i in PermissionList)
-            {
-                list.Add(new RolePermission()
-                {
-                    RoleId = RoleId,
-                    PermissionListId = i
-                });
-            }
-          
 
-            var obj =await _permission.BulkInsertAsync(list);
-            if (obj)
+            var saved = await _permission.ReplaceForRoleAsync(
+                RoleId,
+                PermissionList ?? new List<int>(),
+                MenuStatus.menu);
+
+            if (saved)
             {
-                TempData["Success"] = "عملیات با موفقیت انجام گردید";
+                TempData["Success"] = "منوهای گروه با موفقیت ذخیره شدند.";
                 return RedirectToAction("Index", "Role");
             }
-            else
-            {
-                TempData["Error"] = "خطایی رخ داده است";
-                return RedirectToAction("Index", "Role");
-            }
+
+            TempData["Error"] = "ذخیره منوها ناموفق بود؛ موارد قبلی حفظ شدند.";
+            return RedirectToAction("RoleMenu", new { RoleId });
         }
     }
 }

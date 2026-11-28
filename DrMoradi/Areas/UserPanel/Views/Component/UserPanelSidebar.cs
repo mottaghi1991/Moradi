@@ -1,5 +1,5 @@
-﻿using System.Threading.Tasks;
-using Core.Service.Interface.Users;
+using System.Threading.Tasks;
+using Application.Users;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebStore.Areas.UserPanel.Views.Component

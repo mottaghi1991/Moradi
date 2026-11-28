@@ -1,0 +1,160 @@
+@model Application.Legacy.Dto.ViewModel.Admin.AdminReportsViewModel
+@using Application.Legacy.Extensions
+@{
+    ViewData["Title"] = "گزارش مالی";
+}
+
+<div class="container-fluid py-3 admin-reports-page financial-report" dir="rtl">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 reports-toolbar">
+        <div>
+            <span class="reports-eyebrow">گزارش پرداخت‌ها</span>
+            <h1 class="h3 mb-1">گزارش مالی</h1>
+            <p class="text-muted mb-0">درآمدهای ثبت‌شده از سفارش رژیم و فروشگاه، بر اساس تاریخ پرداخت</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" asp-area="Admin" asp-controller="AdminHome" asp-action="ChartReports" asp-route-from="@(Model.From?.ToPersian())" asp-route-to="@(Model.To?.ToPersian())">نمودار درآمد</a>
+            <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports">گزارش‌های مدیریتی</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports" class="row g-3 align-items-end">
+                <input type="hidden" name="financial" value="true" />
+                <div class="col-12 col-md-4">
+                    <label for="from" class="form-label">از تاریخ شمسی</label>
+                    <input id="from" name="from" type="text" class="form-control jalali-date" autocomplete="off" value="@(Model.From?.ToPersian())" placeholder="سال/ماه/روز" />
+                </div>
+                <div class="col-12 col-md-4">
+                    <label for="to" class="form-label">تا تاریخ شمسی</label>
+                    <input id="to" name="to" type="text" class="form-control jalali-date" autocomplete="off" value="@(Model.To?.ToPersian())" placeholder="سال/ماه/روز" />
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                    <button class="btn btn-primary" type="submit">اعمال بازه</button>
+                    <a class="btn btn-outline-secondary" href="/Admin/AdminHome/Reports?financial=true">۳۰ روز اخیر</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.DateRangeWarning))
+    {
+        <div class="alert alert-warning">@Model.DateRangeWarning</div>
+    }
+
+    <h2 class="h5 mb-3">دریافت‌های موفق در بازهٔ انتخابی</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">کل مبالغ پرداخت‌شده</div>
+                <div class="fs-4 fw-bold text-success">@((Model.TotalPaidRevenue / 10m).ToString("N0")) تومان</div>
+                <small class="text-muted">@Model.TotalPaidCount.ToString("N0") پرداخت موفق</small>
+            </div></div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">درآمد سفارش رژیم</div>
+                <div class="fs-4 fw-bold">@((Model.DietRevenue / 10m).ToString("N0")) تومان</div>
+                <small class="text-muted">@Model.DietPaidCount.ToString("N0") سفارش پرداخت‌شده</small>
+            </div></div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">درآمد نهایی فروشگاه</div>
+                <div class="fs-4 fw-bold">@((Model.ShopRevenue / 10m).ToString("N0")) تومان</div>
+                <small class="text-muted">@Model.ShopPaidCount.ToString("N0") سفارش پرداخت‌شده</small>
+            </div></div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">میانگین هر پرداخت</div>
+                <div class="fs-4 fw-bold">@((Model.AveragePaidAmount / 10m).ToString("N0")) تومان</div>
+                <small class="text-muted">برای همهٔ پرداخت‌های موفق این بازه</small>
+            </div></div>
+        </div>
+    </div>
+
+    <h2 class="h5 mb-3">ترکیب فروشگاه و وضعیت دریافت‌ها</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">مبلغ کالاها پیش از تخفیف و ارسال</div>
+            <strong class="fs-5">@((Model.ShopProductRevenue / 10m).ToString("N0")) تومان</strong>
+        </div></div></div>
+        <div class="col-12 col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">هزینهٔ ارسال ثبت‌شده در سفارش‌های پرداخت‌شده</div>
+            <strong class="fs-5">@((Model.ShopShippingCollected / 10m).ToString("N0")) تومان</strong>
+        </div></div></div>
+        <div class="col-12 col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">تخفیف محاسبه‌شده از جمع سفارش‌ها</div>
+            <strong class="fs-5 text-danger">@((Model.ShopDiscountEstimate / 10m).ToString("N0")) تومان</strong>
+        </div></div></div>
+        <div class="col-12 col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">مبلغ در انتظار پرداخت (همهٔ سفارش‌های باز)</div>
+            <strong class="fs-5 text-warning">@(((Model.PendingDietAmount + Model.PendingShopAmount) / 10m).ToString("N0")) تومان</strong>
+            <small class="d-block text-muted">رژیم: @((Model.PendingDietAmount / 10m).ToString("N0")) تومان از @Model.PendingDietCount سفارش؛ شامل @Model.UnpaidOlderThanTwoDaysCount فرم قدیمی/معلق</small>
+            <small class="d-block text-muted">فروشگاه: @((Model.PendingShopAmount / 10m).ToString("N0")) تومان از @Model.PendingShopCount سفارش</small>
+        </div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h5 mb-0">آخرین پرداخت‌های موفق در بازه</h2>
+            <span class="text-muted small">حداکثر ۵۰ تراکنش؛ مبلغ نهایی به تومان</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>تاریخ پرداخت</th><th>نوع سفارش</th><th>شناسه</th><th>پرداخت‌کننده</th><th>کد پیگیری</th><th class="text-nowrap">مبلغ نهایی</th></tr></thead>
+                <tbody>
+                @if (Model.RecentTransactions.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">در این بازه پرداخت موفقی ثبت نشده است.</td></tr>
+                }
+                @foreach (var item in Model.RecentTransactions)
+                {
+                    var detailUrl = item.IsDiet
+                        ? Url.Action("UserForm", "DietOrder", new { area = "Admin", UserDietId = item.Id })
+                        : Url.Action("OrderDetail", "Shop", new { area = "Admin", OrderId = item.Id });
+                    <tr>
+                        <td class="text-nowrap">@item.PaidAt.ToPersianLong()</td>
+                        <td>@(item.IsDiet ? "رژیم" : "فروشگاه")</td>
+                        <td><a href="@detailUrl">#@item.Id</a></td>
+                        <td>@item.CustomerName</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.PaymentReference) ? "—" : item.PaymentReference)</td>
+                        <td class="text-nowrap fw-semibold">@((item.Amount / 10m).ToString("N0")) تومان</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><h2 class="h5 mb-0">سفارش‌های لغوشدهٔ فروشگاه (همهٔ بازه‌ها)</h2></div>
+        <div class="card-body d-flex flex-wrap gap-4">
+            <div><span class="text-muted">تعداد:</span> <strong>@Model.CancelledShopCount.ToString("N0")</strong></div>
+            <div><span class="text-muted">ارزش ثبت‌شده:</span> <strong>@((Model.CancelledShopAmount / 10m).ToString("N0")) تومان</strong></div>
+        </div>
+    </div>
+
+    <div class="alert alert-info mb-0">
+        این صفحه دریافتی ناخالص و وضعیت سفارش‌ها را از داده‌های ثبت‌شده محاسبه می‌کند. هزینهٔ واقعی کالا، کارمزد درگاه و بازپرداخت در اطلاعات ذخیره‌شدهٔ فعلی موجود نیست؛ بنابراین سود خالص یا ماندهٔ بانکی گزارش نمی‌شود. مبلغ تخفیف فروشگاه نیز از اختلاف مبلغ کالا به‌علاوهٔ ارسال با مبلغ نهایی سفارش محاسبه شده است.
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            ['from', 'to'].forEach(function (id) {
+                kamaDatepicker(id, {
+                    nextButtonIcon: 'fa fa-arrow-circle-right',
+                    previousButtonIcon: 'fa fa-arrow-circle-left',
+                    forceFarsiDigits: true,
+                    markToday: true,
+                    highlightSelectedDay: true,
+                    sync: true,
+                    gotoToday: true
+                });
+            });
+        });
+    </script>
+}

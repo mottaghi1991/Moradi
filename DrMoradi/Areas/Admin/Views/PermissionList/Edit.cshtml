@@ -1,10 +1,39 @@
 ﻿@model Domain.User.Permission.PermissionList
 
-<div class="card card-info">
+@{
+    var hasRoute = Model.Area != null || Model.ControllerName != null || Model.ActionName != null;
+    var isAreaRoot = Model.Area != null && Model.ControllerName == null && Model.ActionName == null;
+    var isLegacyPermissionRoot = !hasRoute && Model.ParentId == 0 && Model.Status == 0;
+    var isMenuGroup = !hasRoute && Model.Status == 1;
+}
+
+<div class="card border-info">
     <div class="card-header">
-        <h3 class="card-title">ویرایش(@Model.Area-@Model.ControllerName-@Model.ActionName) </h3>
+        <h3 class="card-title">ویرایش مسیر و تنظیمات دسترسی</h3>
     </div>
     <div class="card-body">
+        <div class="alert alert-light border">
+            <div><strong>مسیر فنی:</strong> <code dir="ltr">@(Model.Area ?? "(بدون Area)") / @(Model.ControllerName ?? "*") / @(Model.ActionName ?? "*")</code></div>
+            <div class="mt-1"><strong>سطح این مسیر:</strong>
+                @if (Model.Area != null && Model.ControllerName == null && Model.ActionName == null)
+                {
+                    @:کل Area
+                }
+                else if (Model.ControllerName != null && Model.ActionName == null)
+                {
+                    @:کل Controller
+                }
+                else if (Model.ActionName != null)
+                {
+                    @:یک Action
+                }
+                else
+                {
+                    @:گرهٔ منو
+                }
+            </div>
+            <div class="small text-muted mt-2">مسیر فنی از Controllerهای برنامه ساخته می‌شود. در این صفحه عنوان و تنظیمات رکورد را ویرایش می‌کنی؛ تغییر واقعی نام Area یا مسیر باید در کد برنامه هم انجام شود.</div>
+        </div>
         <div class="row">
             <div class="col-md-5">
             <form asp-action="Edit">
@@ -13,22 +42,35 @@
 
 
 
-                <div class="form-group">
-                    <label asp-for="Descript" class="control-label"></label>
+                <div class="mb-3">
+                    <label asp-for="Descript" class="form-label">عنوان نمایشی / توضیحات</label>
                     <input asp-for="Descript" class="form-control" />
                     <span asp-validation-for="Descript" class="text-danger"></span>
+                    <small class="form-text text-muted">این متن برای شناختن مسیر در پنل و فهرست دسترسی‌هاست؛ مسیر فنی بالا را تغییر نمی‌دهد.</small>
                 </div>
-                <div class="form-group">
-                    <label asp-for="Radif" class="control-label"></label>
+                <div class="mb-3">
+                    <label asp-for="Radif" class="form-label"></label>
                     <input asp-for="Radif" class="form-control" />
                     <span asp-validation-for="Radif" class="text-danger"></span>
                 </div>
 
-                @if (Model.ParentId != null & Model.ParentId != 0)
+                @if (isAreaRoot)
                 {
-                    <div class="form-group">
-                        <label asp-for="Status" class="control-label"></label>
-                        <select id="IsPublicId" class="form-control" name="Status" onchange="FillParent(this.value)">
+                    <div class="alert alert-info">این ردیف نمایندهٔ کل Area است. برای اعطای دسترسی به این سطح، همین ردیف را در دسترسی‌های نقش انتخاب کن.</div>
+                }
+                else if (isLegacyPermissionRoot)
+                {
+                    <div class="alert alert-info">این ردیف، دسترسی ریشه برای Controllerهای بدون Area است.</div>
+                }
+                else if (hasRoute)
+                {
+                    <div class="mb-3">
+                        <label for="IsPublicId" class="form-label">نوع این مسیر</label>
+                        <select id="IsPublicId" class="form-select" name="Status" required>
+                            @if (Model.Status != 0 && Model.Status != 1 && Model.Status != 2)
+                            {
+                                <option value="" selected="selected" disabled="disabled">نوع این مسیر را انتخاب کن</option>
+                            }
 
                             @if (Model.Status == 0)
                             {
@@ -62,66 +104,53 @@
                         </select>
 
                         <span asp-validation-for="Status" class="text-danger"></span>
+                        <small class="form-text text-muted">دسترسی برای کنترل ورود، منو برای ناوبری و سیستمی برای اکشن‌های داخلی است.</small>
                     </div>
 
-                    <div class="form-group">
-                        <label asp-for="ParentId" class="control-label"></label>
-                        <br />
-
-                        <select id="searchParent" asp-for="ParentId" class="form-control" asp-items="ViewBag.Parent" onchange="FillController(this.value)"></select>
+                    <div class="mb-3" id="menuParentSection" style="display:none">
+                        <label for="menuParentId" class="form-label">گروه منوی والد</label>
+                        <select id="menuParentId" name="ParentId" class="form-select" asp-items="ViewBag.MenuParents">
+                            <option value="">گروه منو را انتخاب کن</option>
+                        </select>
                         <span asp-validation-for="ParentId" class="text-danger"></span>
                     </div>
-
-                    <div class="form-group">
-                        <label asp-for="ControllerName" id="ControllerText" class="control-label"></label>
-                        <br />
-
-                        <select id="searchController" name="ControllerName" class="form-control" asp-items="ViewBag.Controller">
-                        </select>
-                        <span asp-validation-for="ControllerName" class="text-danger"></span>
-                    </div>
+                }
+                else if (isMenuGroup)
+                {
+                    <div class="alert alert-info">این یک گروه منو است؛ عنوان آن از بخش توضیحات بالا ویرایش می‌شود.</div>
+                    @if (Model.ParentId != null)
+                    {
+                        <div class="mb-3">
+                            <label for="menuParentId" class="form-label">گروه منوی والد</label>
+                            <select id="menuParentId" name="ParentId" class="form-select" asp-items="ViewBag.MenuParents">
+                                <option value="">بدون والد (گروه اصلی)</option>
+                            </select>
+                            <span asp-validation-for="ParentId" class="text-danger"></span>
+                        </div>
+                    }
                 }
 
 
-                <div class="form-group">
+                <div class="mb-3">
                     <input type="submit" value="ثبت" class="btn btn-info" />
                 </div>
             </form>
             </div>
             <div class="col-md-2"></div>
             <div class="col-md-4">
-                <ul>
-                    <li>
-                        دسترسی‌ها به‌صورت سلسله‌مراتبی
-                        <ul style="margin-right: 20px;">
-                            <li>
-                                اگر <strong>ریشه</strong> باشد
-                                <ul style="margin-right: 40px;">
-                                    <li>controller==null/action==null</li>
-                                    <li>یعنی دسترسی در سطح ادمین است.</li>
-                                </ul>
-                            </li>
-                            <li>
-                                اگر <strong>میانه</strong> باشد
-                                <ul style="margin-right: 40px;">
-                                    <li>action==null</li>
-                                    <li>یعنی دسترسی در سطح <strong>کنترلر</strong> است.</li>
-                                      <li><strong> والد</strong> آن، Area مربوطه است.</li>
-                                    <li><strong>کنترلر</strong> گزینه، کنترلر اصلی انتخاب شود .</li>
-                                </ul>
-                            </li>
-                            <li>
-                                اگر <strong>برگ</strong> باشد
-                                <ul style="margin-right: 40px;">
-                                    <li>یعنی دسترسی در سطح <strong>متد</strong> است.</li>
-                                    <li></li>
-                                    <li><strong> والد</strong> آن، Area مربوطه است.</li>
-                                    <li><strong>کنترلر </strong> نیز همان کنترلری است که متد در آن قرار دارد.</li>
-                                </ul>
-                            </li>
+                <div class="card border-secondary">
+                    <div class="card-header"><strong>راهنمای سطح دسترسی</strong></div>
+                    <div class="card-body">
+                        <p>ساختار مسیر خودکار از اطلاعات فنی بالای صفحه به دست می‌آید:</p>
+                        <ul>
+                            <li><strong>کل Area:</strong> ردیفی که Controller و Action ندارد.</li>
+                            <li><strong>کل Controller:</strong> ردیفی که Action ندارد.</li>
+                            <li><strong>یک Action:</strong> ردیفی که نام Action دارد.</li>
                         </ul>
-                    </li>
-                </ul>
+                        <p>نیازی به تعیین والد یا انتخاب Controller اصلی نیست.</p>
+                        <p class="mb-0">برای اعطای دسترسی به نقش، سطح موردنظر را در تنظیمات نقش انتخاب کن. عنوان نمایشی مسیر واقعی را عوض نمی‌کند.</p>
+                    </div>
+                </div>
 
 
             </div>
@@ -138,4 +167,16 @@
         <script src="~/js/Amin/PermissionList.js"></script>
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        $(function () {
+            function toggleMenuParent() {
+                var isMenu = $('#IsPublicId').val() === '1';
+                $('#menuParentSection').toggle(isMenu);
+                $('#menuParentId').prop('required', isMenu);
+            }
+
+            $('#IsPublicId').on('change', toggleMenuParent);
+            toggleMenuParent();
+        });
+    </script>
         }

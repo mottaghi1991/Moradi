@@ -1,43 +1,94 @@
-﻿@using Core.Dto.ViewModel.Dr
+@using Application.Legacy.Dto.ViewModel.Dr
+@using Application.Legacy.Extensions
 @model ShowUserFormVM
 
-<table class="table table-responsive table-hover">
-    <tbody>
-        <tr>
-            <td>شماره سفارش</td>
-            <td>@Model.UserIfo.UserDietId</td>
-        </tr>
-        <tr>
-            <td>کاربر سیستم</td>
-            <td style="color:blue">@Model.UserIfo.UserPanelName</td>
-        </tr>
-        <tr>
-            <td>رژیم گیرنده</td>
-            <td style="color:red">@Model.UserIfo.UserDiteName</td>
-        </tr>
+@{
+    var form = Model.CurrentForm;
+    var relationship = string.IsNullOrWhiteSpace(Model.ProfileRelationship)
+        ? (form?.ProfileId is null ? "نسبت ثبت نشده" : "ثبت نشده")
+        : Model.ProfileRelationship;
+    var statusText = form?.Status switch
+    {
+        Domain.UserDietstatus.FillForm => "در انتظار پرداخت",
+        Domain.UserDietstatus.Pay => "پرداخت‌شده",
+        Domain.UserDietstatus.send => "رژیم ارسال‌شده",
+        _ => "نامشخص"
+    };
+}
 
-        @foreach (var item in Model.showUserAnswerVMs)
+<style>
+    .detail-content { padding:1.25rem; }
+    .detail-heading { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:.8rem; margin-bottom:1.15rem; }
+    .detail-heading h3 { font-size:1.15rem; font-weight:800; margin:0 0 .35rem; }
+    .detail-heading p { color:#718096; margin:0; font-size:.9rem; }
+    .detail-state { border-radius:999px; padding:.4rem .8rem; color:#155b46; background:#e7f7ef; font-size:.8rem; font-weight:700; }
+    .detail-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; margin-bottom:1.2rem; }
+    .detail-meta-item { border:1px solid #e8edf3; border-radius:13px; padding:.8rem .9rem; min-width:0; }
+    .detail-meta-item.relationship { background:#f0f7ff; border-color:#cfe3ff; }
+    .detail-label { display:block; color:#718096; font-size:.76rem; margin-bottom:.3rem; }
+    .detail-value { display:block; font-weight:750; overflow-wrap:anywhere; }
+    .answer-list { display:grid; gap:.65rem; }
+    .answer-item { border-right:3px solid #78a9ed; border-radius:8px; background:#f7f9fc; padding:.8rem .9rem; }
+    .answer-question { display:block; color:#5c6b7d; font-size:.82rem; margin-bottom:.35rem; }
+    .answer-value { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .detail-section-title { font-size:.95rem; font-weight:800; margin:1.2rem 0 .7rem; }
+    .attachment-list { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .attachment-link { border:1px solid #e1e8f0; border-radius:10px; padding:.55rem .75rem; text-decoration:none; }
+    @@media(max-width:600px) { .detail-content { padding:.9rem; } .detail-meta { grid-template-columns:1fr; } }
+</style>
+
+<div class="detail-content" dir="rtl">
+    <div class="detail-heading">
+        <div>
+            <h3>جزئیات فرم رژیم</h3>
+            <p>اطلاعات گیرنده و پاسخ‌های ثبت‌شده در این فرم</p>
+        </div>
+        <span class="detail-state">@statusText</span>
+    </div>
+
+    <div class="detail-meta">
+        <div class="detail-meta-item"><span class="detail-label">شماره سفارش</span><span class="detail-value">@Model.UserIfo.UserDietId</span></div>
+        <div class="detail-meta-item"><span class="detail-label">نام رژیم</span><span class="detail-value">@(form?.diet?.Name ?? "—")</span></div>
+        <div class="detail-meta-item"><span class="detail-label">صاحب حساب</span><span class="detail-value">@Model.UserIfo.UserPanelName</span></div>
+        <div class="detail-meta-item"><span class="detail-label">گیرنده رژیم</span><span class="detail-value">@Model.UserIfo.UserDiteName</span></div>
+        <div class="detail-meta-item relationship"><span class="detail-label">نسبت گیرنده با صاحب حساب</span><span class="detail-value">@relationship</span></div>
+        <div class="detail-meta-item"><span class="detail-label">تاریخ ثبت</span><span class="detail-value">@(form is null ? "—" : form.CreateAt.ToPersianLong())</span></div>
+        <div class="detail-meta-item"><span class="detail-label">وضعیت پرداخت</span><span class="detail-value">@statusText</span></div>
+        @if (form is not null)
         {
-            <tr>
-                <td>@item.QuestionText</td>
-                <td>@item.Answer</td>
-            </tr>
+            <div class="detail-meta-item"><span class="detail-label">مبلغ</span><span class="detail-value">@((form.Amount / 10m).ToString("N0")) تومان</span></div>
         }
-        <tr>
-            <td>فایل‌ها</td>
-            <td>
-                @if (Model.UserFile.Any())
-                {
-                    int a = 1;
-                    foreach (var file in Model.UserFile)
-                    {
-                        <a href="@file.File" target="_blank">ضمیمه @a</a>
-                
-                        <br />
-                        a++;
-                    }
-                }
-            </td>
-        </tr>
-    </tbody>
-</table>
+    </div>
+
+    <h4 class="detail-section-title">پاسخ‌های فرم</h4>
+    @if (Model.showUserAnswerVMs.Any())
+    {
+        <div class="answer-list">
+            @foreach (var item in Model.showUserAnswerVMs)
+            {
+                <div class="answer-item"><span class="answer-question">@item.QuestionText</span><span class="answer-value">@(string.IsNullOrWhiteSpace(item.Answer) ? "پاسخی ثبت نشده" : item.Answer)</span></div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">پاسخی برای این فرم ثبت نشده است.</p>
+    }
+
+    <h4 class="detail-section-title">پیوست‌ها</h4>
+    @if (Model.UserFile.Any())
+    {
+        <div class="attachment-list">
+            @{ var attachmentNumber = 1; }
+            @foreach (var file in Model.UserFile)
+            {
+                <a class="attachment-link" href="@file.File" target="_blank" rel="noopener">مشاهده پیوست @attachmentNumber</a>
+                attachmentNumber++;
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">پیوستی برای این فرم ثبت نشده است.</p>
+    }
+</div>

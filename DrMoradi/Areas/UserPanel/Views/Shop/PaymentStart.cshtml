@@ -1,0 +1,16 @@
+@model int
+
+<div class="container py-5 text-center" dir="rtl">
+    <p>در حال انتقال شما به درگاه پرداخت…</p>
+    <form id="paymentForm" method="post" action="@Url.Action("CreatePaymentShop", "Shop", new { area = "UserPanel" })">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="orderId" value="@Model" />
+        <button type="submit" class="btn btn-primary">ادامه پرداخت</button>
+    </form>
+</div>
+
+<script>
+    window.addEventListener("load", function () {
+        document.getElementById("paymentForm").requestSubmit();
+    });
+</script>

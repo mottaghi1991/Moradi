@@ -1,8 +1,8 @@
-﻿using AspNetCoreGeneratedDocument;
-using Core.Dto.ViewModel.Dr;
-using Core.Dto.ViewModel.main;
-using Core.Extention;
-using Core.Service.Interface.MainPage;
+using AspNetCoreGeneratedDocument;
+using Application.Legacy.Dto.ViewModel.Dr;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Extensions;
+using Application.MainPage;
 using Domain.Dr;
 using Domain.Main;
 using Microsoft.AspNetCore.Mvc;

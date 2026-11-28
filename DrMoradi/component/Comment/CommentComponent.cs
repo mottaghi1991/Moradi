@@ -1,5 +1,5 @@
-﻿using Core.Dto.ViewModel.main;
-using Core.Service.Interface.Dr;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Dr;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 

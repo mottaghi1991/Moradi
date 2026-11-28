@@ -172,10 +172,10 @@
                         {
                             @foreach (var reply in replies)
                             {
-                                <p>
-                                    <strong>پاسخ:</strong> @reply.Text
-                                   
-                                </p>
+                                <div class="accordion-answer">
+                                    <strong>پاسخ:</strong>
+                                    <div class="ck-content">@Html.Raw(reply.Text)</div>
+                                </div>
                             }
                         }
                         else

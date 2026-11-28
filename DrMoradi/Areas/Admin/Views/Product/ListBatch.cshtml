@@ -1,17 +1,18 @@
-﻿@model Core.Dto.Shop.Batch.BatchListVm
-@using Core.Extention;
+@model Application.Legacy.Dto.Shop.Batch.BatchListVm
+@using Application.Legacy.Extensions;
 @{
     ViewData["Title"] = "ListBatch";
 }
 
 <div class="col-md-12">
-    <div class="card card-primary">
+    <div class="card border-primary">
         <div class="card-header">
             <h3 class="card-title"> لیست سفارشات</h3>
         </div>
         <div class="card-body">
-            <a asp-action="AddBatch" class="btn badge-success" asp-route-ProductId="@Model.ProductId">جدید</a>
-            <table class="table table-responsive table-hover">
+            <a asp-action="AddBatch" class="btn btn-success" asp-route-ProductId="@Model.ProductId">جدید</a>
+            <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                        
@@ -19,7 +20,7 @@
                             @Html.DisplayNameFor(model => model.Batches.FirstOrDefault().Product.ProductName)
                         </th>
                         <th>
-                            @Html.DisplayNameFor(model => model.Batches.FirstOrDefault().Price)
+                            قیمت (تومان)
                         </th>
                         <th>
                             @Html.DisplayNameFor(model => model.Batches.FirstOrDefault().Stock)
@@ -50,7 +51,7 @@
                                 @Html.DisplayFor(modelItem => item.Product.ProductName)
                             </td>
                             <td>
-                                @Html.DisplayFor(modelItem => item.Price)
+                                @((item.Price / 10m).ToString("N0"))
                             </td>
                             <td>
                                 @Html.DisplayFor(modelItem => item.Stock)
@@ -77,6 +78,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

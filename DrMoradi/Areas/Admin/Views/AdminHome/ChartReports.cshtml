@@ -1,0 +1,104 @@
+@model Application.Legacy.Dto.ViewModel.Admin.AdminReportsChartViewModel
+@using Application.Legacy.Extensions
+@using System.Text.Json
+@{
+    ViewData["Title"] = "نمودارهای گزارش";
+}
+
+<div class="container-fluid py-3 admin-reports-page" dir="rtl">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 reports-toolbar report-chart-toolbar">
+        <div>
+            <span class="reports-eyebrow">روندهای زمانی</span>
+            <h1 class="mb-1">نمودارهای گزارش</h1>
+            <small class="text-muted">روند درآمد و تعداد درخواست‌ها در بازه‌ی انتخابی</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-end">
+            <form method="get" action="/Admin/AdminHome/ChartReports" class="d-flex flex-wrap align-items-end me-2 mt-3 mt-md-0">
+                <div>
+                    <label for="from" class="form-label mb-1">از تاریخ شمسی</label>
+                    <input id="from" name="from" type="text" class="form-control jalali-date" autocomplete="off" value="@Model.From.ToPersian()" placeholder="سال/ماه/روز" />
+                </div>
+                <div class="me-2">
+                    <label for="to" class="form-label mb-1">تا تاریخ شمسی</label>
+                    <input id="to" name="to" type="text" class="form-control jalali-date" autocomplete="off" value="@Model.To.ToPersian()" placeholder="سال/ماه/روز" />
+                </div>
+                <button class="btn btn-primary me-2" type="submit">اعمال بازه</button>
+            </form>
+            <a class="btn btn-outline-secondary mt-3 mt-md-0" asp-area="Admin" asp-controller="AdminHome" asp-action="Index">بازگشت به خلاصه</a>
+            <a class="btn btn-outline-primary mt-3 mt-md-0 me-2" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports">گزارش فرم‌ها</a>
+            <a class="btn btn-outline-secondary mt-3 mt-md-0 me-2" asp-area="Admin" asp-controller="AdminHome" asp-action="Reports" asp-route-financial="true">گزارش مالی</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.DateRangeWarning))
+    {
+        <div class="alert alert-warning">@Model.DateRangeWarning</div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><h5 class="mb-0">درآمد روزانه</h5></div>
+        <div class="card-body"><div style="height:340px"><canvas id="revenueChart" aria-label="نمودار درآمد روزانه" role="img"></canvas></div></div>
+        <div class="card-footer text-muted">مبالغ به تومان و بر اساس تاریخ پرداخت ثبت‌شده نمایش داده می‌شوند.</div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><h5 class="mb-0">وضعیت درخواست‌های رژیم</h5></div>
+        <div class="card-body"><div style="height:340px"><canvas id="dietRequestsChart" aria-label="نمودار وضعیت درخواست‌های رژیم" role="img"></canvas></div></div>
+        <div class="card-footer text-muted">تعداد فرم‌ها بر اساس روز ثبت گروه‌بندی شده و وضعیت فعلی هر فرم نمایش داده می‌شود.</div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/MyFile/dist/js/plugins/chartjs2/Chart.bundle.min.js"></script>
+    <script>
+        $(function () {
+            ['from', 'to'].forEach(function (id) {
+                kamaDatepicker(id, {
+                    nextButtonIcon: 'fa fa-arrow-circle-right',
+                    previousButtonIcon: 'fa fa-arrow-circle-left',
+                    forceFarsiDigits: true,
+                    markToday: true,
+                    highlightSelectedDay: true,
+                    sync: true,
+                    gotoToday: true
+                });
+            });
+
+            var labels = @Html.Raw(JsonSerializer.Serialize(Model.Labels));
+            var dietRevenue = @Html.Raw(JsonSerializer.Serialize(Model.DietRevenue.Select(amount => amount / 10m)));
+            var shopRevenue = @Html.Raw(JsonSerializer.Serialize(Model.ShopRevenue.Select(amount => amount / 10m)));
+            var requestSeries = [
+                { label: 'کل فرم‌های ثبت‌شده', data: @Html.Raw(JsonSerializer.Serialize(Model.NewRequests)), backgroundColor: 'rgba(54, 162, 235, 0.70)' },
+                { label: 'در انتظار پرداخت', data: @Html.Raw(JsonSerializer.Serialize(Model.WaitingPayment)), backgroundColor: 'rgba(255, 193, 7, 0.75)' },
+                { label: 'در صف ارسال', data: @Html.Raw(JsonSerializer.Serialize(Model.WaitingDelivery)), backgroundColor: 'rgba(40, 167, 69, 0.75)' },
+                { label: 'ارسال‌شده', data: @Html.Raw(JsonSerializer.Serialize(Model.SentRequests)), backgroundColor: 'rgba(108, 117, 125, 0.75)' }
+            ];
+
+            new Chart(document.getElementById('revenueChart').getContext('2d'), {
+                type: 'line',
+                data: { labels: labels, datasets: [
+                    { label: 'رژیم‌ها', data: dietRevenue, borderColor: '#28a745', backgroundColor: 'rgba(40, 167, 69, 0.12)', fill: true, lineTension: 0.25 },
+                    { label: 'فروشگاه', data: shopRevenue, borderColor: '#17a2b8', backgroundColor: 'rgba(23, 162, 184, 0.12)', fill: true, lineTension: 0.25 }
+                ]},
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    tooltips: { mode: 'index', intersect: false, callbacks: { label: function (item, data) { return data.datasets[item.datasetIndex].label + ': ' + Number(item.yLabel).toLocaleString('fa-IR') + ' تومان'; } } },
+                    scales: { yAxes: [{ ticks: { beginAtZero: true, callback: function (value) { return Number(value).toLocaleString('fa-IR') + ' تومان'; } } }] }
+                }
+            });
+
+            new Chart(document.getElementById('dietRequestsChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: labels, datasets: requestSeries },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    tooltips: { mode: 'index', intersect: false },
+                    scales: {
+                        xAxes: [{ stacked: false }],
+                        yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }]
+                    }
+                }
+            });
+        });
+    </script>
+}

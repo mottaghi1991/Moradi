@@ -1,22 +1,20 @@
-﻿using Core.Service.Interface.Dr;
-using Core.Service.Interface.MainPage;
+using Application.MainPage;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
 
 namespace DrMoradi.Views.Shared.component.Slider
 {
     public class SliderComponent:ViewComponent
     {
-        private readonly ISlider _slider;
+        private readonly ISliderService _sliderService;
 
-        public SliderComponent(ISlider slider)
+        public SliderComponent(ISliderService sliderService)
         {
-            _slider = slider;
+            _sliderService = sliderService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
         {
-            var result = await _slider.GetSliders();
+            var result = await _sliderService.GetAllAsync();
             return View("~/Component/Slider/_Slider.cshtml", result);
         }
     }

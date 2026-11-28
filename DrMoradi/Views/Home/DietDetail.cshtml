@@ -1,5 +1,5 @@
-﻿@using Domain
-@model Core.Dto.ViewModel.Dr.DietVm.ShowDietDetailVm
+@using Domain
+@model Application.Legacy.Dto.ViewModel.Dr.DietVm.ShowDietDetailVm
 @{
     ViewData["Title"] = "DietDetail";
 }
@@ -64,9 +64,14 @@
         <hr />
         <h3> توضیحات:  </h3>
         <br />
-        <p>@Model.diet.Descript  </p>
+        <div class="ck-content">@Html.Raw(Model.diet.Descript)</div>
+        @if (!string.IsNullOrWhiteSpace(Model.diet.SpecialDescript))
+        {
+            <h3>توضیحات بیشتر:</h3>
+            <div class="ck-content">@Html.Raw(Model.diet.SpecialDescript)</div>
+        }
         <br />
-        <a class="btn btn-primary" asp-action="showLastDiet" asp-controller="UserDiet" asp-area="UserPanel" asp-route-DietId="@Model.diet.Id">ثبت درخواست</a>
+        <a class="btn btn-primary" asp-action="ChooseRecipient" asp-controller="UserDiet" asp-area="UserPanel" asp-route-DietId="@Model.diet.Id">درخواست رژیم برای خودم یا شخص دیگر</a>
 
 
 

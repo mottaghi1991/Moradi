@@ -16,7 +16,7 @@
                     <div class="card-body">
                         <h5 class="text-center">@item.Name</h5>
                         <p class="plan-price text-center">
-                            <span>@item.Price</span> تومان
+                            <span>@(item.Price/10)</span> تومان
                         </p>
                         <a asp-action="DietDetail" asp-area="" asp-controller="Home" asp-route-DietId="@item.Id" class="plan-btn" style="background-color:#506180">ثبت سفارش</a>
                         @* <a asp-action="Notfound" asp-area="" asp-controller="Home"  class="plan-btn" style="background-color:#506180">ثبت سفارش</a> *@

@@ -1,11 +1,11 @@
-﻿@model Core.Dto.ViewModel.main.ShowCommentVm
-@using Core.Extention
+@model Application.Legacy.Dto.ViewModel.main.ShowCommentVm
+@using Application.Legacy.Extensions
 @{
     ViewData["Title"] = "ReplyComment";
 }
 
 <div class="col-md-12">
-    <div class="card card-success">
+    <div class="card border-success">
         <div class="card-header">
             <h3 class="card-title">پاسخ نظرات</h3>
         </div>
@@ -19,41 +19,41 @@
                         <input asp-for="DietId" type="hidden" />
                         <div class="row">
                             <div class="col-md-2">
-                                <div class="form-group">
-                                    <label  class="control-label">شماره موبایل</label>
+                                <div class="mb-3">
+                                    <label  class="form-label">شماره موبایل</label>
                                     <input asp-for="Mobile" class="form-control" readonly />
                                     <span asp-validation-for="Mobile" class="text-danger"></span>
 
                                 </div>
                             </div>
                             <div class="col-md-2">
-                                <div class="form-group">
-                                    <label class="control-label">دسته بندی</label>
+                                <div class="mb-3">
+                                    <label class="form-label">دسته بندی</label>
                                     <input name="EntityType" value="@(Model.EntityType)" class="form-control" readonly />
                                     <span asp-validation-for="EntityType" class="text-danger"></span>
 
                                 </div>
                             </div>
                             <div class="col-md-2">
-                                <div class="form-group">
-                                    <label class="control-label">نام</label>
+                                <div class="mb-3">
+                                    <label class="form-label">نام</label>
                                     <input name="EntityNname" value="@(Model.EntityName)" class="form-control" readonly />
                                     <span asp-validation-for="EntityName" class="text-danger"></span>
 
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <div class="form-group">
-                                    <label class="control-label">تاریخ ثبت</label>
+                                <div class="mb-3">
+                                    <label class="form-label">تاریخ ثبت</label>
                                     <input name="CreateDate" value="@(Convert.ToDateTime(Model.CreateDate).ToPersian())" class="form-control" readonly />
                                     <span asp-validation-for="CreateDate" class="text-danger"></span>
 
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <div class="form-group">
-                                    <label class="control-label">وضعیت</label>
-                                    <select asp-for="IsApproved" class="form-control" >
+                                <div class="mb-3">
+                                    <label class="form-label">وضعیت</label>
+                                    <select asp-for="IsApproved" class="form-select" >
                                         <option value="">لطفا یک گزینه را انتخاب کنید</option>
                                         <option value="true">تایید</option>
                                         <option value="false">عدم تایید</option>
@@ -64,21 +64,21 @@
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label asp-for="UserComment" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="UserComment" class="form-label"></label>
                             <textarea asp-for="UserComment" class="form-control" rows="5" readonly></textarea>
 
 
                         </div>
-                        <div class="form-group">
-                            <label asp-for="AdminComment" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="AdminComment" class="form-label"></label>
                             <textarea asp-for="AdminComment" class="form-control" rows="5"></textarea>
                             <span asp-validation-for="AdminComment" class="text-danger"></span>
 
                         </div>
                         <div class="row">
                             <input type="submit" value="ثبت" class="btn btn-success" />
-                            <a asp-action="index"  class="btn btn-primary mr-2">بازگشت به لیست</a>
+                            <a asp-action="index"  class="btn btn-primary me-2">بازگشت به لیست</a>
                         </div>
                     </form>
                 </div>

@@ -1,4 +1,4 @@
-﻿@model Core.Dto.ViewModel.Store.ProductDto.ProductAddVM
+@model Application.Legacy.Dto.ViewModel.Store.ProductDto.ProductAddVM
 
 @section style {
     <link href="~/Common/ckeditor5/ckeditor5.css" rel="stylesheet" />
@@ -10,7 +10,7 @@
 
 
 <div class="col-md-12">
-    <div class="card card-success">
+    <div class="card border-success">
         <div class="card-header">
             <h3 class="card-title">دسته بندی </h3>
         </div>
@@ -18,54 +18,54 @@
             <form asp-action="Create" id="myform" class="m-3" method="post" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-                <div class="form-row">
+                <div class="row g-3">
                     <!-- فیلدهای کوچکتر در ردیف اول -->
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="ProductName" class="control-label"></label>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="ProductName" class="form-label"></label>
                         <input asp-for="ProductName" class="form-control" />
                         <span asp-validation-for="ProductName" class="text-danger"></span>
                     </div>
 
                    
                     <!-- فیلدهای تصویر و فعال بودن -->
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="ImageUrl" class="control-label"></label>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="ImageUrl" class="form-label"></label>
                         <input type="file" asp-for="ImageFile" class="form-control" />
                         <span asp-validation-for="ImageFile" class="text-danger"></span>
                     </div>
                   
-                    <div class="col-md-4 col-12 form-group">
-                        <label asp-for="CategoryId" class="control-label"></label>
-                        <select asp-for="CategoryId" class="form-control" asp-items="ViewBag.subcategory" ></select>
+                    <div class="col-md-4 col-12 mb-3">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.subcategory" ></select>
                         <span asp-validation-for="CategoryId" class="text-danger"></span>
                     </div>
                     
                 </div>
 
-                <div class="form-row">
+                <div class="row g-3">
                  
-                    <div class="col-md-3 col-12 form-group">
-                        <label asp-for="Weight" class="control-label"></label>
+                    <div class="col-md-3 col-12 mb-3">
+                        <label asp-for="Weight" class="form-label"></label>
                         <input asp-for="Weight" class="form-control"  />
                         <span asp-validation-for="Weight" class="text-danger"></span>
                     </div>
-                    <div class="col-md-2 col-12 form-group">
-                        <label asp-for="IsDeleted" class="control-label"></label>
+                    <div class="col-md-2 col-12 mb-3">
+                        <label asp-for="IsDeleted" class="form-label"></label>
                         <input asp-for="IsDeleted" class="form-control" />
                         <span asp-validation-for="IsDeleted" class="text-danger"></span>
                     </div>
 
-                    <div class="col-md-3 col-12 form-group">
-                        <label asp-for="Video" class="control-label"></label>
+                    <div class="col-md-3 col-12 mb-3">
+                        <label asp-for="Video" class="form-label"></label>
                         <input asp-for="Video" class="form-control" />
                         <span asp-validation-for="Video" class="text-danger"></span>
                     </div>
 
                 </div>
 
-                <div class="form-row">
-                    <div class="col-md-12 col-12 form-group">
-                        <label asp-for="Attrib" class="control-label"></label>
+                <div class="row g-3">
+                    <div class="col-md-12 col-12 mb-3">
+                        <label asp-for="Attrib" class="form-label"></label>
                         <textarea asp-for="Attrib" class="form-control" rows="7"></textarea>
                         <span asp-validation-for="Attrib" class="text-danger"></span>
                     </div>
@@ -76,7 +76,7 @@
              
 
                 <!-- دکمه ارسال -->
-                <div class="form-group">
+                <div class="mb-3">
                     <input type="submit" value="ثبت" class="btn btn-success" />
                 </div>
             </form>

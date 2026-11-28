@@ -1,0 +1,22 @@
+@using Application.Legacy.Extensions
+@model IReadOnlyList<Application.Admin.UserSupport.SupportDietRow>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover">
+        <thead><tr><th>شناسه رژیم</th><th>نوع رژیم</th><th>تاریخ ثبت</th><th>وضعیت</th><th>مبلغ</th><th>تاریخ پرداخت</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var diet in Model)
+        {
+            <tr>
+                <td>@diet.UserDietId</td>
+                <td>@diet.DietName</td>
+                <td>@diet.CreatedAt.ToPersianLong()</td>
+                <td>@diet.Status</td>
+                <td>@((diet.Amount / 10m).ToString("N0")) تومان</td>
+                <td>@(diet.PaymentDate?.ToPersianLong() ?? "—")</td>
+                <td><a class="btn btn-sm btn-outline-info" asp-area="Admin" asp-controller="DietOrder" asp-action="UserForm" asp-route-UserDietId="@diet.UserDietId">مشاهده فرم و پاسخ‌ها</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Core.Dto.ViewModel.Admin.Role;
-using Core.Service.Interface.Admin;
-using Core.Service.Interface.Users;
+using Application.Legacy.Dto.ViewModel.Admin.Role;
+using Application.Admin;
+using Application.Users;
 using Domain.User;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Identity.Client;
@@ -13,10 +13,10 @@ namespace PersonalSite.Areas.Admin.Controllers
     [Area("Admin")]
     public class UserController : Controller
     {
-        private readonly Core.Service.Interface.Users.IUser _user;
+        private readonly Application.Users.IUser _user;
         private readonly IRole _role;
 
-        public UserController(Core.Service.Interface.Users.IUser user, IRole role)
+        public UserController(Application.Users.IUser user, IRole role)
         {
             _user = user;
             _role = role;

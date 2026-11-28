@@ -1,11 +1,12 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.Admin.Role;
-using Core.Dto.ViewModel.Dr;
-using Core.Dto.ViewModel.Dr.DietVm;
-using Core.Dto.ViewModel.Dr.DietVM;
-using Core.Dto.ViewModel.Dr.QuestionFolder;
-using Core.Extention;
-using Core.Service.Interface.Dr;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.Admin.Role;
+using Application.Legacy.Dto.ViewModel.Dr;
+using Application.Legacy.Dto.ViewModel.Dr.DietVm;
+using Application.Legacy.Dto.ViewModel.Dr.DietVM;
+using Application.Legacy.Dto.ViewModel.Dr.QuestionFolder;
+using Application.Legacy.Extensions;
+using Application.Dr;
+using Application.Dr;
 using Domain.Dr;
 using Domain.User;
 using Domain.User.Permission;
@@ -23,9 +24,9 @@ namespace DrMoradi.Areas.Admin.Controllers
         private readonly IMapper _Mapper;
         private readonly IQuestion _question;
         private readonly IUserDiet _userDiet;
-        private readonly IQuestionOption _questionOption;
+        private readonly IQuestionOptionService _questionOption;
 
-        public DietController(IDiet diet, IMapper mapper, IQuestion question, IUserDiet userDiet, IQuestionOption questionOption)
+        public DietController(IDiet diet, IMapper mapper, IQuestion question, IUserDiet userDiet, IQuestionOptionService questionOption)
         {
             _diet = diet;
             _Mapper = mapper;
@@ -250,7 +251,7 @@ namespace DrMoradi.Areas.Admin.Controllers
 
             foreach (var question in dietQuestions.OrderBy(q => q.Order))
             {
-                var options = await _questionOption.GetQuestionOptionsByQuestionId(question.Id);
+                var options = await _questionOption.GetByQuestionIdAsync(question.Id);
 
                 result.Add(new DynamicQuestionVm
                 {

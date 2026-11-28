@@ -1,8 +1,7 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.main;
-using Core.Extention;
-using Core.Service.Interface.MainPage;
-using Domain.Dr;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Extensions;
+using Application.MainPage;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using WebStore.Base;
@@ -12,23 +11,23 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(AreaName.Admin)]
     public class SliderController : BaseController
     {
-        private readonly ISlider _slider;
+        private readonly ISliderService _sliderService;
         private readonly IMapper _mapper;
 
-        public SliderController(ISlider slider, IMapper mapper)
+        public SliderController(ISliderService sliderService, IMapper mapper)
         {
-            _slider = slider;
+            _sliderService = sliderService;
             _mapper = mapper;
         }
 
         public async Task<IActionResult> Index()
         {
-            return View(await _slider.GetSliders());
+            return View(await _sliderService.GetAllAsync());
         }
         [HttpGet]
         public async Task<IActionResult> Edit(int SliderId)
         {
-            var obj = await _slider.GetSliderById(SliderId);
+            var obj = await _sliderService.GetByIdAsync(SliderId);
             if (obj == null) return NotFound();
 
             return View(_mapper.Map<SliderEditVm>(obj));
@@ -36,7 +35,8 @@ namespace DrMoradi.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit(SliderEditVm slider)
         {
-            var old = await _slider.GetSliderById(slider.Id);
+            var old = await _sliderService.GetByIdAsync(slider.Id);
+            if (old == null) return NotFound();
             if (slider.DesktopFileImage != null)
             {
                 string filename = FileTools.GetFileName(slider.DesktopFileImage);
@@ -56,8 +56,8 @@ namespace DrMoradi.Areas.Admin.Controllers
             old.MobileDescript = slider.MobileDescript;
             old.Link = slider.Link;
 
-            var result = await _slider.Update(old);
-            if(result!=null)
+            var result = await _sliderService.UpdateAsync(old);
+            if (result)
             {
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");

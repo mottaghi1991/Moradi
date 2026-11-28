@@ -1,8 +1,8 @@
-﻿using AutoMapper;
-using Core.Dto.ViewModel.Dr.DietVm;
-using Core.Dto.ViewModel.Shop.Category;
-using Core.Extention;
-using Core.Service.Interface.Shop;
+using AutoMapper;
+using Application.Legacy.Dto.ViewModel.Dr.DietVm;
+using Application.Legacy.Dto.ViewModel.Shop.Category;
+using Application.Legacy.Extensions;
+using Application.Shop;
 using Domain.Dr;
 using Microsoft.AspNetCore.Mvc;
 using System.Runtime.CompilerServices;

@@ -21,6 +21,7 @@
     <link href="~/css/maincss.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/MyFile/dist/css/bootstrap-rtl.min.css">
     <link href="~/css/bootstrap5.3.0.css" rel="stylesheet" />
+    <link href="~/css/vazir-font.css" rel="stylesheet" asp-append-version="true" />
 
     @await RenderSectionAsync("style", false)
 </head>
@@ -29,6 +30,7 @@
     <partial name="_SiteHeader" />
 
     @await Component.InvokeAsync("NavbarComponent")
+    <main class="container-fluid py-4" style="direction: rtl;">
     <main class="container-fluid py-4" style="direction: rtl;">
         <div class="row mt-5">
 
@@ -45,14 +47,16 @@
                     <div class="text-center mb-3">
                         <img src="/FileUpload/Doctor/images.png" class="rounded-circle mb-2" width="80" alt="پروفایل" />
                         <div class="fw-bold">@User.Identity?.Name</div>
+                    
                         <small class="text-muted">کاربر</small>
                     </div>
                     <ul class="list-unstyled menu-list">
                         <li><span class="icon">👤</span><a href="/userPanel/userDiet/mydiet"> رژیم های من</a></li>
+                        <li><span class="icon">👥</span><a href="/userPanel/DietProfile"> افرادی که برایشان رژیم می‌گیرم</a></li>
                         <li><span class="icon">👤</span><a href="/userPanel/shop"> محصولات من</a></li>
 
                         <li>    <span class="icon">💬</span><a href="/userPanel/UserPanel/Comment"> نظرات من</a></li>
-                        <li><span class="icon">⚙️</span> تنظیمات</li>
+                        <li><span class="icon">🔐</span><a href="/userPanel/UserPanel/ChangePassword"> تغییر رمز عبور</a></li>
                         <li><span class="icon">🚪</span><a href="/Logout"> خروج</a></li>
                     </ul>
                 </div>
@@ -77,10 +81,11 @@
                     </div>
                     <ul class="list-unstyled menu-list">
                         <li><span class="icon">👤</span><a href="/userPanel/userDiet/mydiet"> رژیم های من</a></li>
+                        <li><span class="icon">👥</span><a href="/userPanel/DietProfile"> افرادی که برایشان رژیم می‌گیرم</a></li>
                         <li><span class="icon">👤</span><a href="/userPanel/shop"> محصولات من</a></li>
                         <li>    <span class="icon">💬</span><a href="/userPanel/UserPanel/Comment"> نظرات من</a></li>
 
-                        <li><span class="icon">⚙️</span> تنظیمات</li>
+                        <li><span class="icon">🔐</span><a href="/userPanel/UserPanel/ChangePassword"> تغییر رمز عبور</a></li>
                         <li><span class="icon">🚪</span><a href="/Logout"> خروج</a></li>
                     </ul>
                 </div>

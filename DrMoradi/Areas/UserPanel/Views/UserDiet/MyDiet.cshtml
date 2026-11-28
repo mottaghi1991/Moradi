@@ -1,6 +1,7 @@
-﻿@using Core.Dto.ViewModel.Dr.DietVM
-@using Core.Extention
+@using Application.Legacy.Dto.ViewModel.Dr.DietVM
+@using Application.Legacy.Extensions
 @using Domain
+@using Domain.User
 @model IEnumerable<ShowUserDietPanelVm>
 @{
     ViewData["Title"] = "رژیم های من";
@@ -10,11 +11,39 @@
     <link href="~/css/bootstrap5.3.0.css" rel="stylesheet" />
 }
 
+@if (TempData["warning"] is string warningMessage)
+{
+    <div class="alert alert-warning m-3" role="alert">@warningMessage</div>
+}
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success m-3" role="alert">@successMessage</div>
+}
+
+<div class="card mb-3">
+    <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <label for="profileId" class="form-label mb-1">رژیم‌های چه کسی را می‌خواهید ببینید؟</label>
+            <p class="text-muted small mb-2">برای گرفتن رژیم برای شخص دیگری، ابتدا او را اضافه کنید.</p>
+            <form asp-area="UserPanel" asp-controller="DietProfile" asp-action="Select" method="post" class="d-flex align-items-center gap-2 flex-wrap">
+            @Html.AntiForgeryToken()
+            <select id="profileId" name="profileId" class="form-select" onchange="this.form.requestSubmit()">
+                @foreach (DietProfile profile in (IReadOnlyList<DietProfile>)ViewBag.Profiles)
+                {
+                    <option value="@profile.Id" selected="@(profile.Id == (int)ViewBag.ActiveProfileId ? "selected" : null)">@profile.FullName — @profile.Relationship</option>
+                }
+            </select>
+            </form>
+        </div>
+        <a class="btn btn-outline-secondary" asp-area="UserPanel" asp-controller="DietProfile" asp-action="Index">افزودن یا مدیریت افراد</a>
+    </div>
+</div>
 
 <div class="col-12">
     <div class="card border-success">
         <div class="card-header bg-success text-white">
-            <h3 class="card-title mb-0">لیست رژیم‌ها</h3>
+            <h3 class="card-title mb-0">رژیم‌های @ViewBag.ActiveProfileName</h3>
         </div>
         <div class="card-body p-0">
 
@@ -44,13 +73,20 @@
                         }
                         @foreach (var item in Model)
                         {
+                            var isSuspended = item.status == UserDietstatus.FillForm
+                                && item.CreateAt.HasValue
+                                && item.CreateAt.Value <= DateTime.UtcNow.AddHours(-48);
                             <tr>
                                 <td>@item.DietName</td>
                                 <td>@item.UserPanelName</td>
-                                <td>@item.UserDiteName</td>
+                                <td>@item.UserDiteName @if (!string.IsNullOrWhiteSpace(item.Relationship)) { <small class="text-muted">(@item.Relationship)</small> }</td>
                                 <td>@item.CreateAt?.ToPersian()</td>
                                 <td>
-                                    @if (item.status == Domain.UserDietstatus.FillForm)
+                                    @if (isSuspended)
+                                    {
+                                        <span class="badge bg-secondary">معلق</span>
+                                    }
+                                    else if (item.status == Domain.UserDietstatus.FillForm)
                                     {
                                         <span class="badge bg-danger">در انتظار پرداخت</span>
                                     }
@@ -70,6 +106,13 @@
                                             دریافت رژیم
                                         </a>
                                     }
+                                    else if (isSuspended)
+                                    {
+                                        <a class="btn btn-outline-secondary btn-sm fw-bold" asp-action="ReviewExpiredDiet"
+                                           asp-route-userDietId="@item.UserdietId">
+                                            بازبینی و تکمیل مجدد
+                                        </a>
+                                    }
                                     else if (item.status == UserDietstatus.FillForm)
                                     {
                                         <a class="btn btn-danger btn-sm fw-bold" asp-action="StartPayment"
@@ -83,9 +126,10 @@
                                     @if (item.ParentId == 0&&item.status==UserDietstatus.send)
                                     {
                                         <a class="badge bg-primary text-decoration-none"
-                                           asp-action="Index"
+                                           asp-action="ChooseRecipient"
                                            asp-controller="UserDiet"
                                            asp-route-DietId="@item.DietId"
+                                           asp-route-ProfileId="@item.ProfileId"
                                            asp-route-ParentId="@item.UserdietId">
                                             درخواست رژیم بعدی
                                         </a>
@@ -110,14 +154,21 @@
                 }
                 @foreach (var item in Model)
                 {
+                    var isSuspended = item.status == UserDietstatus.FillForm
+                        && item.CreateAt.HasValue
+                        && item.CreateAt.Value <= DateTime.UtcNow.AddHours(-48);
                     <div class="card mb-3 shadow-sm">
                         <div class="card-body text-center">
                             <h5 class="card-title fw-bold">@item.DietName</h5>
                             <p class="mb-1">کاربر: @item.UserPanelName</p>
-                            <p class="mb-1">گیرنده: @item.UserDiteName</p>
+                            <p class="mb-1">گیرنده: @item.UserDiteName @if (!string.IsNullOrWhiteSpace(item.Relationship)) { <small class="text-muted">(@item.Relationship)</small> }</p>
                             <p class="text-muted mb-1">@item.CreateAt?.ToPersian()</p>
 
-                            @if (item.status == Domain.UserDietstatus.FillForm)
+                            @if (isSuspended)
+                            {
+                                <span class="badge bg-secondary mb-2">معلق</span>
+                            }
+                            else if (item.status == Domain.UserDietstatus.FillForm)
                             {
                                 <span class="badge bg-danger mb-2">در انتظار پرداخت</span>
                             }
@@ -136,6 +187,13 @@
                                     دریافت رژیم
                                 </a>
                             }
+                            else if (isSuspended)
+                            {
+                                <a class="btn btn-outline-secondary btn-lg w-100 fw-bold" asp-action="ReviewExpiredDiet"
+                                   asp-route-userDietId="@item.UserdietId">
+                                    بازبینی و تکمیل مجدد
+                                </a>
+                            }
                             else if (item.status == Domain.UserDietstatus.FillForm)
                             {
                                 <a class="btn btn-danger btn-lg w-100 fw-bold" asp-action="StartPayment"
@@ -145,12 +203,13 @@
                                 </a>
                             }
 
-                            @if (item.ParentId == 0)
+                            @if (item.ParentId == 0 && item.status == UserDietstatus.send)
                             {
                                 <a class="btn btn-primary btn-sm w-100 mt-2 text-decoration-none"
-                                   asp-action="Index"
+                                   asp-action="ChooseRecipient"
                                    asp-controller="UserDiet"
                                    asp-route-DietId="@item.DietId"
+                                   asp-route-ProfileId="@item.ProfileId"
                                    asp-route-ParentId="@item.UserdietId">
                                     درخواست رژیم بعدی
                                 </a>
@@ -163,5 +222,75 @@
     </div>
 
     @await Component.InvokeAsync("DietComponent")
+</div>
+
+@{
+    var legacyDiets = (IEnumerable<ShowUserDietPanelVm>)ViewBag.LegacyDiets;
+}
+<div class="card border-secondary mt-4">
+    <div class="card-header bg-secondary text-white">
+        <h3 class="card-title mb-0">رژیم‌های قبلی با گیرنده‌ی نامشخص</h3>
+    </div>
+    <div class="card-body">
+        <p>این سفارش‌ها پیش از ثبت افراد برای دریافت رژیم ایجاد شده‌اند و هنوز به شخص مشخصی متصل نیستند.</p>
+        @if (!legacyDiets.Any())
+        {
+            <p class="text-muted mb-0">سفارشی در این بخش وجود ندارد.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover text-center">
+                    <thead><tr><th>رژیم</th><th>نام ثبت‌شده</th><th>تاریخ</th><th>وضعیت</th><th>اقدام</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in legacyDiets)
+                    {
+                        <tr>
+                            <td>@item.DietName</td>
+                            <td>@item.UserDiteName</td>
+                            <td>@item.CreateAt?.ToPersian()</td>
+                            <td>
+                                @if (item.status == UserDietstatus.FillForm && item.CreateAt.HasValue
+                                    && item.CreateAt.Value <= DateTime.UtcNow.AddHours(-48))
+                                {
+                                    <span class="badge bg-secondary">معلق</span>
+                                }
+                                else if (item.status == UserDietstatus.FillForm)
+                                {
+                                    <span class="badge bg-danger">در انتظار پرداخت</span>
+                                }
+                                else
+                                {
+                                    @item.status
+                                }
+                            </td>
+                            <td>
+                                @if (item.status == UserDietstatus.send)
+                                {
+                                    <a class="btn btn-success btn-sm" asp-action="GetDiet" asp-route-UserDietId="@item.UserdietId">دریافت رژیم</a>
+                                }
+                                else if (item.status == UserDietstatus.FillForm)
+                                {
+                                    @if (item.CreateAt.HasValue && item.CreateAt.Value <= DateTime.UtcNow.AddHours(-48))
+                                    {
+                                        <a class="btn btn-outline-secondary btn-sm" asp-action="ReviewExpiredDiet" asp-route-userDietId="@item.UserdietId">بازبینی و تکمیل مجدد</a>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn btn-danger btn-sm" asp-action="StartPayment" asp-controller="UserPanel" asp-route-UserDietId="@item.UserdietId">پرداخت</a>
+                                    }
+                                }
+                                @if (item.ParentId == 0 && item.status == UserDietstatus.send)
+                                {
+                                    <a class="btn btn-outline-primary btn-sm" asp-action="ChooseRecipient" asp-route-DietId="@item.DietId" asp-route-ParentId="@item.UserdietId">تمدید</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 

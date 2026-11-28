@@ -1,5 +1,6 @@
-﻿using Core.Extention;
-using Core.Interface.Admin;
+using Application.Legacy.Extensions;
+using Application.Admin;
+using Application.Users;
 using Domain;
 using Domain.User.Permission;
 using Fuel_Core;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security;
@@ -26,7 +28,7 @@ namespace PersonalSite.MiddleWare
             _logger = logger;
         }
 
-        public async Task Invoke(HttpContext httpContext)
+        public async Task Invoke(HttpContext httpContext, IUser userService)
         {
             var endpoint = httpContext.GetEndpoint();
             if (endpoint == null)
@@ -58,7 +60,24 @@ namespace PersonalSite.MiddleWare
             var area = httpContext.GetRouteValue("area")?.ToString();
             var controller = httpContext.GetRouteValue("controller")?.ToString();
             var action = httpContext.GetRouteValue("action")?.ToString();
-            var permissionChecker = httpContext.RequestServices.GetRequiredService<Core.Interface.Admin.IPermisionList>();
+
+            var isAdminAreaRequest = string.Equals(area, "Admin", StringComparison.OrdinalIgnoreCase)
+                || httpContext.Request.Path.StartsWithSegments("/Admin", StringComparison.OrdinalIgnoreCase);
+            if (isAdminAreaRequest)
+            {
+                var account = await userService.GetUserByUserId(User.GetUserId());
+                if (!User.IsInRole("Admin") || account?.IsAdmin != true)
+                {
+                    _logger.LogWarning(EventIdList.Error,
+                        "Unauthorized non-admin access attempt -> UserId={UserId}, Path={Path}",
+                        User.GetUserId(),
+                        httpContext.Request.Path);
+                    httpContext.Response.Redirect("/AccessDenied");
+                    return;
+                }
+            }
+
+            var permissionChecker = httpContext.RequestServices.GetRequiredService<Application.Admin.IPermisionList>();
             
             bool hasAccess =await permissionChecker.HasAccessAsync(httpContext, area, controller, action);
 

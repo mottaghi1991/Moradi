@@ -1,5 +1,5 @@
-﻿using Core.Dto.ViewModel.main;
-using Core.Service.Interface.MainPage;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.MainPage;
 using Domain;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;

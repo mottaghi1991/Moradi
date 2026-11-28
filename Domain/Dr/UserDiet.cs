@@ -14,6 +14,8 @@ namespace Domain.Dr
     {
         [DisplayName("کابر")]
         public int UserId { get; set; }
+        public int? ProfileId { get; set; }
+        public DietProfile Profile { get; set; }
         [DisplayName("رژیم")]
         public int DietId { get; set; }
         public DateTime CreateAt { get; set; }

@@ -1,5 +1,5 @@
-﻿using Core.Extention;
-using Core.Service.Interface.Users;
+using Application.Legacy.Extensions;
+using Application.Users;
 using PersonalSite.MiddleWare;
 using System.IO;
 

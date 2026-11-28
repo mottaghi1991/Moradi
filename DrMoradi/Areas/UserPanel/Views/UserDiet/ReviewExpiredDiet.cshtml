@@ -1,0 +1,24 @@
+@using Application.Legacy.Extensions
+@model Domain.Dr.UserDiet
+@{
+    ViewData["Title"] = "بازبینی فرم رژیم";
+}
+
+<div class="container my-4" dir="rtl">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="fw-bold text-secondary">این درخواست معلق شده است</h4>
+            <p class="mt-3">
+                شما  بیش از ۴۸ ساعت پیش این فرم را پر کردید. لطفاً پاسخ‌ها را دوباره بررسی کنید؛ برای اطمینان از به‌روز بودن اطلاعات، پاسخ وزن پاک می‌شود و باید فرم را دوباره تکمیل کنید.
+            </p>
+            <p class="text-muted">تاریخ ثبت فرم: @Model.CreateAt.ToPersian()</p>
+
+            <form asp-area="UserPanel" asp-controller="UserDiet" asp-action="ConfirmExpiredDiet" method="post" class="d-flex flex-wrap gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userDietId" value="@Model.Id" />
+                <button type="submit" class="btn btn-primary fw-bold">تأیید و تکمیل دوبارهٔ فرم</button>
+                <a asp-area="UserPanel" asp-controller="UserDiet" asp-action="MyDiet" class="btn btn-outline-secondary">بازگشت</a>
+            </form>
+        </div>
+    </div>
+</div>

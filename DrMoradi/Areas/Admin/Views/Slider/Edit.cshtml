@@ -1,11 +1,11 @@
-﻿@using Core.Dto.ViewModel.main
+@using Application.Legacy.Dto.ViewModel.main
 @model SliderEditVm
 @{
     ViewData["Title"] = "Edit";
 }
 
 <div class="col-md-12">
-    <div class="card card-info">
+    <div class="card border-info">
         <div class="card-header">
             <h3 class="card-title">ویرایش دسته بندی</h3>
         </div>
@@ -16,16 +16,16 @@
                    
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <input type="hidden" asp-for="Id" />
-                        <div class="form-group">
-                            <label asp-for="DesktopFile" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="DesktopFile" class="form-label"></label>
                             <input asp-for="DesktopFileImage" class="form-control" type="file"/>
                             <span asp-validation-for="DesktopFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class=" col-lg-6 col-md-12">
-                        <div class="form-group">
+                        <div class="mb-3">
 
-                            <label asp-for="DesktopDescript" class="control-label"></label>
+                            <label asp-for="DesktopDescript" class="form-label"></label>
                             <input asp-for="DesktopDescript" class="form-control">
                             <span asp-validation-for="DesktopDescript" class="text-danger"></span>
 
@@ -40,16 +40,16 @@
 
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <input type="hidden" asp-for="Id" />
-                        <div class="form-group">
-                            <label asp-for="MobileFile" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="MobileFile" class="form-label"></label>
                             <input asp-for="MobileFileImage" class="form-control" type="file" />
                             <span asp-validation-for="MobileFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class=" col-lg-6 col-md-12">
-                        <div class="form-group">
+                        <div class="mb-3">
 
-                            <label asp-for="MobileDescript" class="control-label"></label>
+                            <label asp-for="MobileDescript" class="form-label"></label>
                             <input asp-for="MobileDescript" class="form-control">
                             <span asp-validation-for="MobileDescript" class="text-danger"></span>
 
@@ -60,9 +60,9 @@
                     </div>
                 </div>
                 <div class=" col-lg-6 col-md-12">
-                    <div class="form-group">
+                    <div class="mb-3">
 
-                        <label asp-for="Link" class="control-label"></label>
+                        <label asp-for="Link" class="form-label"></label>
                         <input asp-for="Link" class="form-control" style="direction:ltr">
                         <span asp-validation-for="Link" class="text-danger" ></span>
 
@@ -71,7 +71,7 @@
 
 
                 </div>
-                <div class="form-group">
+                <div class="mb-3">
                     <input type="submit" value="ثبت" class="btn btn-info" />
 
 

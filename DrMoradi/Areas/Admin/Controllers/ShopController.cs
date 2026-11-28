@@ -1,8 +1,8 @@
-﻿using Core.Dto.Shop.Order;
-using Core.Extention;
-using Core.Interface.Sms;
-using Core.Service.Interface.Deliverd;
-using Core.Service.Interface.Shop;
+using Application.Legacy.Dto.Shop.Order;
+using Application.Legacy.Extensions;
+using Application.Sms;
+using Application.Delivery;
+using Application.Shop;
 using Domain;
 using Domain.Shop;
 using Microsoft.AspNetCore.Mvc;

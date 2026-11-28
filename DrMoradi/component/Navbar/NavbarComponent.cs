@@ -1,4 +1,4 @@
-﻿using Core.Service.Interface.Dr;
+using Application.Dr;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 

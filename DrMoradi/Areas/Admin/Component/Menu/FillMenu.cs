@@ -1,18 +1,18 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Core.Extention;
+using Application.Legacy.Extensions;
 using Fuel_Core;
 using Microsoft.AspNetCore.Authorization;
 using Domain.User;
 using Domain.User.Permission;
-using Core.Service.Interface.Admin;
-using Core.Service.Interface.Users;
-using Core.Interface.Admin;
+using Application.Admin;
+using Application.Users;
+using Application.Admin;
 
 namespace PersonalSite.Areas.Admin.Component.Menu
 {
@@ -30,17 +30,19 @@ namespace PersonalSite.Areas.Admin.Component.Menu
         public async Task<IViewComponentResult> InvokeAsync()
         {
 
+            var userId = HttpContext.User.GetUserId();
             IEnumerable<PermissionList> menus = new List<PermissionList>();
-            if (HttpContext.Session.GetString("menus") == null)
+            var cachedMenus = HttpContext.Session.GetData<List<PermissionList>>(AuthorizationSessionCache.MenusKey);
+            var cachedUserId = HttpContext.Session.GetInt32(AuthorizationSessionCache.MenusUserIdKey);
+            if (cachedMenus == null || cachedUserId != userId)
             {
-
-                var Identity = HttpContext.User.GetUserId();
-                menus =await _permisionList.UserMenuAsync(Identity);
-                HttpContext.Session.SetData("menus", menus);
+                menus = await _permisionList.UserMenuAsync(userId);
+                HttpContext.Session.SetData(AuthorizationSessionCache.MenusKey, menus);
+                HttpContext.Session.SetInt32(AuthorizationSessionCache.MenusUserIdKey, userId);
             }
             else
             {
-                menus = HttpContext.Session.GetData<List<PermissionList>>("menus");
+                menus = cachedMenus;
             }
 
 

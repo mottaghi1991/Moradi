@@ -1,11 +1,11 @@
-﻿@using Core.Dto.Shop.Order
+@using Application.Legacy.Dto.Shop.Order
 @model OrderSendPostVm
 @{
     ViewData["Title"] = "SendPostOrder";
 }
 
 <div class="col-md-12">
-    <div class="card card-info">
+    <div class="card border-info">
         <div class="card-header">
             <h3 class="card-title">اطلاعات ارسال مرسوله</h3>
         </div>
@@ -15,17 +15,17 @@
                     <form asp-action="SendPostOrder" id="myform">
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <input type="hidden" asp-for="Id" />
-                        <div class="form-group">
-                            <label asp-for="SendDate" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="SendDate" class="form-label"></label>
                             <input name="SendDate" id="txtDate" value="@Model.SendDate" class="form-control" />
                             <span asp-validation-for="SendDate" class="text-danger"></span>
                         </div>
-                        <div class="form-group">
-                            <label asp-for="PostIdentity" class="control-label"></label>
+                        <div class="mb-3">
+                            <label asp-for="PostIdentity" class="form-label"></label>
                             <input asp-for="PostIdentity" class="form-control" />
                             <span asp-validation-for="PostIdentity" class="text-danger"></span>
                         </div>
-                        <div class="form-group">
+                        <div class="mb-3">
                             <input type="submit" value="ثبت" class="btn btn-info" />
 
                             <a asp-action="Deliverd" asp-route-OrderId="@Model.Id" class="btn btn-success">تحویل داده شد</a>

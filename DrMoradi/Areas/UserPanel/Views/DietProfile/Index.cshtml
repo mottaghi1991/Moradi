@@ -1,0 +1,108 @@
+@using Application.Legacy.Dto.ViewModel.User
+@using Domain
+@model DietProfilePageVm
+@{
+    ViewData["Title"] = "افرادی که برایشان رژیم می‌گیرید";
+}
+
+@section style {
+    <link rel="stylesheet" href="~/Common/persian-datepicker/persian-datepicker.min.css" />
+}
+
+<div class="card border-primary mb-4">
+    <div class="card-header bg-primary text-white">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <h3 class="mb-0">افرادی که برایشان رژیم می‌گیرید</h3>
+            @if (ViewBag.ReturnUrl is string returnUrl)
+            {
+                <a class="btn btn-light btn-sm" href="@returnUrl">بستن</a>
+            }
+            else
+            {
+                <a class="btn btn-light btn-sm" asp-area="UserPanel" asp-controller="UserDiet" asp-action="MyDiet">بستن</a>
+            }
+        </div>
+    </div>
+    <div class="card-body">
+        <p>برای خودتان یا هر فرد دیگری که می‌خواهید برایش رژیم بگیرید، اطلاعات را یک‌بار ثبت کنید. بعداً هنگام دیدن رژیم‌ها یا ثبت درخواست، نام او را انتخاب کنید.</p>
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Form.FullName" class="form-label"></label>
+                    <input asp-for="Form.FullName" class="form-control" />
+                    <span asp-validation-for="Form.FullName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Form.Relationship" class="form-label"></label>
+                    <input asp-for="Form.Relationship" class="form-control" placeholder="مثلاً: مادر، همسر، خواهرزاده" />
+                    <span asp-validation-for="Form.Relationship" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Form.Gender" class="form-label"></label>
+                    <select asp-for="Form.Gender" class="form-select">
+                        <option value="0">مرد</option>
+                        <option value="1">زن</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Form.BirthDate" class="form-label"></label>
+                    <input id="birthDatePicker" type="text" class="form-control" autocomplete="off" placeholder="انتخاب تاریخ" />
+                    <input asp-for="Form.BirthDate" type="hidden" />
+                    <span asp-validation-for="Form.BirthDate" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">افزودن فرد</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h4 class="mb-0">افرادی که ثبت کرده‌اید</h4></div>
+    <div class="list-group list-group-flush">
+        @foreach (var profile in Model.Profiles)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><strong>@profile.FullName</strong> — @profile.Relationship</span>
+                <form asp-action="Select" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="profileId" value="@profile.Id" />
+                    <button class="btn btn-outline-primary btn-sm" type="submit">دیدن رژیم‌های این فرد</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/Common/persian-datepicker/persian-date.min.js"></script>
+    <script src="~/Common/persian-datepicker/persian-datepicker.min.js"></script>
+    <script>
+        $(function () {
+            const birthDateInput = document.getElementById('Form_BirthDate');
+            const initialDate = birthDateInput.value;
+            if (initialDate) {
+                $('#birthDatePicker').val(new persianDate(new Date(initialDate)).format('YYYY/MM/DD'));
+            }
+
+            $('#birthDatePicker').persianDatepicker({
+                format: 'YYYY/MM/DD',
+                autoClose: true,
+                initialValue: Boolean(initialDate),
+                initialValueType: 'persian',
+                altField: '#Form_BirthDate',
+                altFieldFormatter: function (unixDate) {
+                    const date = new Date(unixDate);
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                }
+            });
+
+        });
+    </script>
+}

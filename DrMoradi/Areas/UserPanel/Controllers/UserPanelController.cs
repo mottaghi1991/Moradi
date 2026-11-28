@@ -1,13 +1,12 @@
-﻿using Core.Dto.ViewModel.main;
-using Core.Dto.ViewModel.User;
-using Core.Enums;
-using Core.Extention;
-using Core.Interface.Sms;
-using Core.Service.Interface.Dr;
-using Core.Service.Interface.MainPage;
-using Core.Service.Interface.Payment;
-using Core.Service.Interface.Users;
-using Core.Service.Services.Payment;
+using Application.Legacy.Dto.ViewModel.main;
+using Application.Legacy.Dto.ViewModel.User;
+using Application.Legacy.Enums;
+using Application.Legacy.Extensions;
+using Application.Sms;
+using Application.Dr;
+using Application.MainPage;
+using Application.Payment;
+using Application.Users;
 using Domain;
 using Domain.Payment;
 using Microsoft.AspNetCore.Authentication;
@@ -48,24 +47,100 @@ namespace WebStore.Areas.UserPanel.Controllers
         public async Task<IActionResult> Index()
         {
             _logger.LogInformation("ورود کاربر {UserId} به UserPanel.Index", User.GetUserId());
-            return RedirectToAction("MyDiet", "UserDiet");
+            return RedirectToAction("Choose", "DietProfile");
         }
+
+        [HttpGet]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var account = await _user.GetUserByUserId(User.GetUserId());
+            if (account == null || account.IsAdmin)
+                return Forbid();
+
+            ViewBag.HasPhonePassword = _user.HasPhonePassword(account);
+            return View(new ChangePhonePasswordViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePhonePasswordViewModel model)
+        {
+            var account = await _user.GetUserByUserId(User.GetUserId());
+            if (account == null || account.IsAdmin)
+                return Forbid();
+
+            ViewBag.HasPhonePassword = _user.HasPhonePassword(account);
+            if (!ViewBag.HasPhonePassword)
+            {
+                ModelState.AddModelError(string.Empty, "برای این حساب هنوز رمزی ثبت نشده است. ابتدا از حساب خارج شوید و با پیامک وارد شوید تا رمز عبور بسازید.");
+            }
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var changed = await _user.ChangePhonePasswordAsync(User.GetUserId(), model.CurrentPassword, model.NewPassword);
+            if (!changed)
+            {
+                ModelState.AddModelError(nameof(model.CurrentPassword), "رمز فعلی صحیح نیست.");
+                return View(model);
+            }
+
+            TempData[Success] = "رمز عبور شما با موفقیت تغییر کرد.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        [HttpGet]
         public async Task<IActionResult> StartPayment(int UserDietId)
         {
             _logger.LogInformation("شروع فرایند پرداخت برای UserDietId={UserDietId}, UserId={UserId}", UserDietId, User.GetUserId());
             var userdiet = await _userDiet.GetUserDietById(UserDietId);
-            if (userdiet == null)
+            if (userdiet == null || userdiet.UserId != User.GetUserId())
             {
                 _logger.LogError("UserDiet با شناسه {UserDietId} یافت نشد. UserId={UserId}", UserDietId, User.GetUserId());
                 TempData[Error] = "اطلاعات رژیم پیدا نشد";
                 return RedirectToAction("Index");
             }
-            string callbackUrl = "https://www.drmoradi-diet.com/UserPanel/UserPanel/verify";
-            var First = await _payment.FirstRequestPayment(UserDietId, (int)userdiet.Amount, callbackUrl, userdiet.diet.Name, "", User.Identity?.Name,Core.Enums.StoreType.Diet,false);
+
+            if (userdiet.Status != UserDietstatus.FillForm)
+                return RedirectToAction("MyDiet", "UserDiet");
+            if (userdiet.CreateAt <= DateTime.UtcNow.AddHours(-48))
+                return RedirectToAction("ReviewExpiredDiet", "UserDiet", new { userDietId = UserDietId });
+
+            return View("PaymentStart", UserDietId);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreatePayment(int UserDietId)
+        {
+            var userdiet = await _userDiet.GetUserDietById(UserDietId);
+            if (userdiet == null || userdiet.UserId != User.GetUserId())
+            {
+                _logger.LogError("UserDiet با شناسه {UserDietId} یافت نشد. UserId={UserId}", UserDietId, User.GetUserId());
+                TempData[Error] = "اطلاعات رژیم پیدا نشد";
+                return RedirectToAction("Index");
+            }
+
+            if (userdiet.Status != UserDietstatus.FillForm)
+                return RedirectToAction("MyDiet", "UserDiet");
+            if (userdiet.CreateAt <= DateTime.UtcNow.AddHours(-48))
+                return RedirectToAction("ReviewExpiredDiet", "UserDiet", new { userDietId = UserDietId });
+
+            string callbackUrl = "https://drmoradi-diet.com/UserPanel/UserPanel/verify";
+            var referrer = "https://drmoradi-diet.com/";
+            var incomingReferrer = Request.Headers["Referer"].ToString();
+            if (System.Uri.TryCreate(incomingReferrer, UriKind.Absolute, out var referrerUri) &&
+                referrerUri.Scheme == Uri.UriSchemeHttps &&
+                string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
+            {
+                referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
+            }
+
+            var First = await _payment.FirstRequestPayment(UserDietId, (int)userdiet.Amount, callbackUrl, userdiet.diet.Name, "", User.Identity?.Name, Application.Legacy.Enums.StoreType.Diet, false, referrer);
             if (First.data != null)
             {
                 _logger.LogInformation("درخواست اولیه پرداخت موفق. Authority={Authority}, Amount={Amount}, UserId={UserId}", First.data.authority, userdiet.Amount, User.GetUserId());
-                return RedirectToAction("SendTOBank", new { Url = "https://zarinpal.com/pg/StartPay/" + First.data.authority });
+                return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + First.data.authority });
                 //return RedirectToAction("SendTOBank", new { Url = "https://sandbox.zarinpal.com/pg/StartPay/" + First.data.authority });
             }
             else
