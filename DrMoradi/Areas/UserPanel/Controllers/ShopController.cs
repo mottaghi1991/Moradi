@@ -29,27 +29,29 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         private readonly IOrder _order;
         private readonly IAddress _address;
         private readonly IProvince _province;
-        private readonly IPayment _payment;
         private readonly ILogger<ShopController> _logger;
-        private readonly IUser _user;
-        private readonly IDelivery _Delivery;
-        private readonly IProduct _product;
-        private readonly ISms _sms;
+        private readonly IGetDeliveryPriceUseCase _getDeliveryPrice;
         private readonly IDiscount _discount;
+        private readonly ICreateShopOrderUseCase _createShopOrder;
+        private readonly IStartShopPaymentUseCase _startShopPayment;
+        private readonly ICompleteShopPaymentUseCase _completeShopPayment;
+        private readonly IGetFinalInvoiceQuery _getFinalInvoice;
+        private readonly IGetUserAddressesPageQuery _userAddressesPage;
 
-        public ShopController(ICart cart, IAddress address, IProvince province, IPayment payment, ILogger<ShopController> logger, IOrder order, IUser user, IDelivery delivery, IProduct product, ISms sms, IDiscount discount)
+        public ShopController(ICart cart, IAddress address, IProvince province, ILogger<ShopController> logger, IOrder order, IGetDeliveryPriceUseCase getDeliveryPrice, IDiscount discount, ICreateShopOrderUseCase createShopOrder, IStartShopPaymentUseCase startShopPayment, ICompleteShopPaymentUseCase completeShopPayment, IGetFinalInvoiceQuery getFinalInvoice, IGetUserAddressesPageQuery userAddressesPage)
         {
             _cart = cart;
             _address = address;
             _province = province;
-            _payment = payment;
             _logger = logger;
             _order = order;
-            _user = user;
-            _Delivery = delivery;
-            _product = product;
-            _sms = sms;
+            _getDeliveryPrice = getDeliveryPrice;
             _discount = discount;
+            _createShopOrder = createShopOrder;
+            _startShopPayment = startShopPayment;
+            _completeShopPayment = completeShopPayment;
+            _getFinalInvoice = getFinalInvoice;
+            _userAddressesPage = userAddressesPage;
         }
         public async Task<IActionResult> Index()
         {
@@ -74,14 +76,15 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> UserAddress()
         {
-            ViewBag.Province = new SelectList(await _province.GetAll(), "Id", "Title");
+            var page = await _userAddressesPage.ExecuteAsync(User.GetUserId());
+            ViewBag.Province = new SelectList(page.Provinces, "Id", "Title");
             GetAddressOfUserVM add = new GetAddressOfUserVM()
             {
-                OldAddress = await _address.GetAddressOfUser(User.GetUserId()),
+                OldAddress = page.Addresses.OldAddress,
                 NewAddress = null
 
             };
-            return View(add); // ویوی فاکتور که با بوت‌استرپ 5 ساختیم
+            return View(page.Addresses);
         }
         [HttpGet]
         public async Task<IActionResult> AloPeyk()
@@ -130,7 +133,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 // مدل درخواست برای سرویس الوپیک
 
                 // صدا زدن سرویس الوپیک از لایه سرویس
-                var priceResult = await _Delivery.GetPriceAsync(request);
+                var priceResult = await _getDeliveryPrice.ExecuteAsync(request);
 
                 if (priceResult == null || priceResult.Status != "success" || priceResult.Object == null)
                 {
@@ -164,91 +167,30 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpPost]
         public async Task<IActionResult> FinalFaktorAlopeyk(int addressId, int price)
         {
-            var address = await _address.GetAddresById(addressId);
-            var cart = await _cart.GetCartByUserId(User.GetUserId());
-
-            if (address == null || price == 0)
-            {
+            var invoice = await _getFinalInvoice.Execute(User.GetUserId(), addressId, price);
+            if (invoice == null)
                 return NotFound();
-            }
-            var obj = new FinalInvoiceVM()
-            {
-                Address = address,
-                Items = cart.Items,
-                SendPrice = (int)price
-
-            };
-
-            return View(obj);
+            return View(invoice);
         }
         [HttpGet]
         public async Task<IActionResult> FinalFaktor(int AddressId)
         {
-            var address = await _address.GetAddresById(AddressId);
-            var cart = await _cart.GetCartByUserId(User.GetUserId());
-            decimal price = await _cart.CalculatePrice(User.GetUserId(), address.provinceId);
-            if (address == null || price == 0)
-            {
+            var invoice = await _getFinalInvoice.Execute(User.GetUserId(), AddressId);
+            if (invoice == null)
                 return NotFound();
-            }
-            var obj = new FinalInvoiceVM()
-            {
-                Address = address,
-                Items = cart.Items,
-                SendPrice = (int)price
-
-            };
-
-            return View(obj); 
+            return View(invoice);
         }
         [HttpGet]
         public async Task<IActionResult> AddtoOrder(int AddressId,int sendprice,string? code)
         {
-            DeliveryMethod method;
-            decimal price = 0;
-            var address = await _address.GetAddresById(AddressId);
-            var cart = await _cart.GetCartByUserId(User.GetUserId());
-            if (sendprice==0)
-            {
-                 price = await _cart.CalculatePrice(User.GetUserId(), address.provinceId);
-                 method = DeliveryMethod.Post;
-            }
-            else
-            {
-                price = sendprice*10;
-                method = DeliveryMethod.AloPeyk;
-
-            }
-            if (address == null || price == 0)
-            {
+            var result = await _createShopOrder.Execute(User.GetUserId(), AddressId, sendprice, code);
+            if (result.InvalidAddressOrPrice)
                 return NotFound();
-            }
+            if (result.Order != null)
+                return RedirectToAction("StartPaymentShop", new { orderId = result.Order.Id });
 
-            var Order = await _order.FillOrder(cart, User.GetUserId(), AddressId, (int)price,method);
-            if (Order != null)
-            {
-                var discount =await _discount.GetDiscountByCode(code);
-                if(discount!=null)
-                {
-                    discount.OrderId = Order.Id;
-                    await _discount.update(discount);
-                    var discountAmount =
-                        Order.TotalAmount * discount.Percent / 100;
-
-                    Order.TotalAmount -= discountAmount; 
-                    await _order.Update(Order);
-
-
-                }
-                return RedirectToAction("StartPaymentShop", new { orderId = Order.Id });
-
-            }
-            else
-            {
-                TempData[warning] = "انتقال به فاکتور نهایی با مشکل مواجه شد";
-                return RedirectToAction("FinalFaktor", new { addressId = AddressId });
-
-            }
+            TempData[warning] = "انتقال به فاکتور نهایی با مشکل مواجه شد";
+            return RedirectToAction("FinalFaktor", new { addressId = AddressId });
         }
 
         [HttpGet]
@@ -280,37 +222,30 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreatePaymentShop(int orderId)
         {
-            var Order = await _order.GetOrderById(orderId);
-            if (Order == null)
+            var incomingReferrer = Request.Headers["Referer"].ToString();
+            var referrer = "https://drmoradi-diet.com/";
+            if (Uri.TryCreate(incomingReferrer, UriKind.Absolute, out var referrerUri) &&
+                referrerUri.Scheme == Uri.UriSchemeHttps &&
+                string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
+                referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
+
+            var first = await _startShopPayment.Execute(orderId, User.Identity?.Name, referrer);
+            if (first == null)
             {
-                _logger.LogError("orderId با شناسه {orderId} یافت نشد. UserId={UserId}", orderId, User.GetUserId());
+                _logger.LogError("Order {OrderId} was not found. UserId={UserId}", orderId, User.GetUserId());
                 TempData[Error] = "اطلاعات سفارش پیدا نشد";
                 return RedirectToAction("Index");
             }
 
-            string callbackUrl = "https://drmoradi-diet.com/UserPanel/Shop/verify";
-            var referrer = "https://drmoradi-diet.com/";
-            var incomingReferrer = Request.Headers["Referer"].ToString();
-            if (System.Uri.TryCreate(incomingReferrer, UriKind.Absolute, out var referrerUri) &&
-                referrerUri.Scheme == Uri.UriSchemeHttps &&
-                string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
+            if (first.data != null)
             {
-                referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
+                _logger.LogInformation("Initial payment request succeeded. Authority={Authority}, OrderId={OrderId}, UserId={UserId}", first.data.authority, orderId, User.GetUserId());
+                return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + first.data.authority });
             }
 
-            var First = await _payment.FirstRequestPayment(Order.Id, (int)Order.TotalAmount, callbackUrl, "خرید اقلام", "", User.Identity?.Name, Application.Legacy.Enums.StoreType.Shop, false, referrer);
-            if (First.data != null)
-            {
-                _logger.LogInformation("درخواست اولیه پرداخت موفق. Authority={Authority}, Amount={Amount}, UserId={UserId}", First.data.authority, Order.TotalAmount, User.GetUserId());
-                return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + First.data.authority });
-                //return RedirectToAction("SendTOBank", new { Url = "https://sandbox.zarinpal.com/pg/StartPay/" + First.data.authority });
-            }
-            else
-            {
-                _logger.LogError("درخواست اولیه پرداخت ناموفق. OrderId={OrderID}, UserId={UserId}", Order.Id, User.GetUserId());
-                TempData[Error] = "صفحه پرداخت با مشکل مواجه گردیده است";
-                return RedirectToAction("Index");
-            }
+            _logger.LogError("Initial payment request failed. OrderId={OrderId}, UserId={UserId}", orderId, User.GetUserId());
+            TempData[Error] = "صفحه پرداخت با مشکل مواجه گردیده است";
+            return RedirectToAction("Index");
         }
         public IActionResult SendTOBank(string Url)
         {
@@ -320,82 +255,47 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> verify(string Authority, string Status)
         {
-            _logger.LogInformation("بازگشت از درگاه بانکی. Authority={Authority}, Status={Status}, UserId={UserId}", Authority, Status, User.GetUserId());
+            _logger.LogInformation("Payment gateway callback. Authority={Authority}, Status={Status}, UserId={UserId}", Authority, Status, User.GetUserId());
+
             if (Status == "OK")
             {
-                var Order = await _order.GetOrderByAutority(Authority);
-                if (Order == null)
+                var result = await _completeShopPayment.Execute(Authority);
+                if (result.Order == null)
                 {
-                    _logger.LogError("هیچ Order مرتبط با Authority={Authority} پیدا نشد. UserId={UserId}", Authority, User.GetUserId());
+                    _logger.LogError("No order found for payment authority {Authority}", Authority);
                     TempData[Error] = "پرداخت پیدا نشد";
-                    return RedirectToAction("Index");
                 }
-                var payevent = await _payment.VerifyPayment(authority: Authority, (int)Order.TotalAmount, StoreType.Shop, false);
-
-                if (payevent.Error == null)
+                else if (result.PaymentSucceeded)
                 {
-                    _logger.LogInformation("پرداخت موفق. UserId={UserId}, Amount={Amount}, order={orderId}, Authority={Authority}",
-                 User.GetUserId(), Order.TotalAmount, Order.Id, Authority);
-
-                    // علامت‌گذاری سفارش به‌عنوان پرداخت شده
-                    await _product.deActiveBatch(Order.OrderItems.First().ProductBatchId);
-                    await _discount.DeactiveCode(Order.Id);
-                    //if(Order.DeliveryMethod==DeliveryMethod.AloPeyk)
-                    //{
-                    //    await _Delivery.CreateAloPeykOrderAsync(Order, Order.ShippingAddress, Order.User);
-
-                    //}
-
-
-              
-
-                    var myUser=await _user.GetUserByUserId(User.GetUserId());
-                    if (Order.DeliveryMethod == DeliveryMethod.AloPeyk)
+                    if (result.FulfillmentClaimed)
                     {
-                        await _sms.PaymentSucessProductAloPeyk(myUser.UserName, 1466231,".", myUser.FullName, payevent.data.ref_id);
-                        await _sms.AdminAlarmProduct("09128390869", 1466233, Order.Id.ToString(), myUser.FullName);
-                        TempData[Success] = "  پرداخت شما با موفقیت انجام شد اقلام دو تا چهار روز کاری تحویل می گردد . :" + payevent.data.ref_id;
-
+                        _logger.LogInformation("Shop payment succeeded. OrderId={OrderId}, Authority={Authority}", result.Order.Id, Authority);
+                        TempData[Success] = "پرداخت شما با موفقیت انجام شد: " + result.Payment?.data?.ref_id;
                     }
                     else
                     {
-                        await _sms.PaymentSucessProductPost(myUser.UserName, 1466231, ".", myUser.FullName,payevent.data.ref_id);
-                        await _sms.AdminAlarmProduct("09128390869", 1466233, Order.Id.ToString(), myUser.FullName);
-                        TempData[Success] = "  پرداخت شما با موفقیت انجام شد اقلام چهار تا هفت روز کاری تحویل می گردد . :" + payevent.data.ref_id;
-
+                        _logger.LogInformation("Shop payment callback already processed. OrderId={OrderId}, Authority={Authority}", result.Order.Id, Authority);
+                        TempData[Success] = "پرداخت شما با موفقیت انجام شد: " + result.Payment?.data?.ref_id;
                     }
-
-                    // نمایش خطا
-                    return RedirectToAction("Index", "Shop", "UserPanel");
-                    
-
-
-
-
-                 
                 }
                 else
                 {
-                    _logger.LogWarning("پرداخت تایید نشد. UserId={UserId}, Amount={Amount}, Authority={Authority}",
-                    User.GetUserId(), Order.TotalAmount, Authority);
-                    TempData[Error] = " پرداخت با مشکل مواجه گردیده است";
-                    // نمایش خطا
-                    return RedirectToAction("Index", "Shop", "UserPanel");
+                    _logger.LogWarning("Shop payment was not confirmed. OrderId={OrderId}, Authority={Authority}", result.Order.Id, Authority);
+                    TempData[Error] = "پرداخت با مشکل مواجه گردیده است";
                 }
-            }
-            if (Status == "NOK")
-            {
-                _logger.LogWarning("پرداخت لغو شد یا ناموفق بود. UserId={UserId}, Authority={Authority}",
-          User.GetUserId(), Authority);
-                TempData[Error] = " پرداخت با مشکل مواجه گردیده است";
-                // نمایش خطا
+
                 return RedirectToAction("Index", "Shop", "UserPanel");
             }
 
-            _logger.LogWarning("وضعیت پرداخت موفق. Status={Status}, UserId={UserId}, Authority={Authority}",
-           Status, User.GetUserId(), Authority);
-            TempData[Success] = " از پرداخت شما متشکریم";
-            // نمایش خطا
+            if (Status == "NOK")
+            {
+                _logger.LogWarning("Shop payment cancelled or failed. Authority={Authority}", Authority);
+                TempData[Error] = "پرداخت با مشکل مواجه گردیده است";
+                return RedirectToAction("Index", "Shop", "UserPanel");
+            }
+
+            _logger.LogWarning("Unexpected payment status. Status={Status}, Authority={Authority}", Status, Authority);
+            TempData[Success] = "از پرداخت شما متشکریم";
             return RedirectToAction("Index", "Shop", "UserPanel");
         }
         [HttpPost]
@@ -404,12 +304,17 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             if (!ModelState.IsValid)
             {
 
-                var errors = ModelState
-              .Where(x => x.Value.Errors.Any())
-              .ToDictionary(
-                  kvp => kvp.Key,
-                  kvp => kvp.Value.Errors.Select(e => e.ErrorMessage).ToArray()
-              );
+                var errors = new Dictionary<string, string[]>();
+                foreach (var entry in ModelState)
+                {
+                    if (entry.Value.Errors.Count == 0)
+                        continue;
+
+                    var messages = new string[entry.Value.Errors.Count];
+                    for (var index = 0; index < entry.Value.Errors.Count; index++)
+                        messages[index] = entry.Value.Errors[index].ErrorMessage;
+                    errors[entry.Key] = messages;
+                }
 
                 return Json(new { success = false, errors });
             }

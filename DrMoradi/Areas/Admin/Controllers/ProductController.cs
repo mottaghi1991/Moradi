@@ -5,6 +5,7 @@ using Application.Legacy.Dto.ViewModel.Admin.Role;
 using Application.Legacy.Dto.ViewModel.Store.ProductDto;
 using Application.Legacy.Dto.ViewModel.Store.ProductImageDto;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.Shop;
 using Application.Shop;
 using Domain.Shop;
@@ -27,12 +28,16 @@ namespace DrMoradi.Areas.Admin.Controllers
         private readonly IProduct _Product;
         private readonly ICategory _category;
         private readonly IMapper _mapper;
+        private readonly IFileStorage _fileStorage;
+        private readonly IDeleteProductUseCase _deleteProduct;
 
-        public ProductController(IProduct product, ICategory category, IMapper mapper)
+        public ProductController(IProduct product, ICategory category, IMapper mapper, IFileStorage fileStorage, IDeleteProductUseCase deleteProduct)
         {
             _Product = product;
             _mapper = mapper;
             _category = category;
+            _fileStorage = fileStorage;
+            _deleteProduct = deleteProduct;
         }
 
         public async Task<IActionResult> Index()
@@ -70,7 +75,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             try
             {
-                FileTools.ChechSize(addVM.ImageFile, 1);
+                _fileStorage.CheckSize(addVM.ImageFile, 1);
 
             }
             catch
@@ -80,9 +85,9 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return View(addVM);
             }
             string FIleName;
-            FIleName = FileTools.GetFileName(addVM.ImageFile);
+            FIleName = _fileStorage.GetFileName(addVM.ImageFile);
 
-            var FileResult = FileTools.UploadFile(addVM.ImageFile, FIleName, "Product");
+            var FileResult = _fileStorage.UploadFile(addVM.ImageFile, FIleName, "Product");
             if (!FileResult.Success)
             {
                 ViewBag.subcategory = new SelectList(await _category.GetAllCategory(), "Id", "CategoryName", addVM.CategoryId);
@@ -100,7 +105,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             else
             {
                 TempData[Error] = ErrorMessage;
-                FileTools.DeleteFile(FileResult.FilePath);
+                _fileStorage.DeleteFile(FileResult.FilePath);
                 return RedirectToAction("Index");
             }
         }
@@ -138,7 +143,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
                 try
                 {
-                    FileTools.ChechSize(editVm.ImageFile, 1);
+                    _fileStorage.CheckSize(editVm.ImageFile, 1);
 
                 }
                 catch
@@ -149,15 +154,15 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
 
                 string FIleName, FilePAth = null;
-                FIleName = FileTools.GetFileName(editVm.ImageFile);
-                var FileResult = FileTools.UploadFile(editVm.ImageFile, FIleName, "Product");
+                FIleName = _fileStorage.GetFileName(editVm.ImageFile);
+                var FileResult = _fileStorage.UploadFile(editVm.ImageFile, FIleName, "Product");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
                     return View(editVm);
                 }
                 editVm.ImageUrl = FileResult.FilePath;
-                FileTools.DeleteFile(oldproduct.ImageUrl);
+                _fileStorage.DeleteFile(oldproduct.ImageUrl);
 
                 result =await _Product.Update(_mapper.Map<Product>(editVm));
             }
@@ -211,7 +216,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             try
             {
-                FileTools.ChechSize(ProductImage, 1);
+                _fileStorage.CheckSize(ProductImage, 1);
 
             }
             catch
@@ -225,8 +230,8 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return NotFound();
             }
             string FIleName;
-            FIleName = FileTools.GetFileName(ProductImage);
-            var FileResult = FileTools.UploadFile(ProductImage, FIleName, "Product/ProductImage");
+            FIleName = _fileStorage.GetFileName(ProductImage);
+            var FileResult = _fileStorage.UploadFile(ProductImage, FIleName, "Product/ProductImage");
             if (!FileResult.Success)
             {
                 TempData[Error] = "بارگذازی فایل با مشکل مواجه گردید";
@@ -246,7 +251,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             else
             {
-                FileTools.DeleteFile(FileResult.FilePath);
+                _fileStorage.DeleteFile(FileResult.FilePath);
                 TempData[Error] = ErrorMessage;
                 return RedirectToAction("ProductImageList", new { ProductId = ProductId });
             }
@@ -262,7 +267,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             try
             {
-                FileTools.DeleteFile(product.ImageUrl);
+                _fileStorage.DeleteFile(product.ImageUrl);
                await _Product.DeleteImage(ProductImageId);
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("ProductImageList", new { ProductId = product.ProductId });
@@ -384,49 +389,23 @@ namespace DrMoradi.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> ProductCategory(List<int> CategoryList, int ProductId)
         {
-            var deletedata = await _category.GetCateoryOfProduct(ProductId);
-            if (deletedata.Any())
-            {
-                if (await _category.BulkDeletePC(deletedata.ToList()) != true)
-                {
-                    TempData["Error"] = "خطایی رخ داده است";
-                    return RedirectToAction("ProductCategory", new { ProductId = ProductId });
-                }
-
-            }
-            List<ProductCategory> list = new List<ProductCategory>();
-            foreach (int i in CategoryList)
-            {
-                list.Add(new ProductCategory()
-                {
-                    ProductId = ProductId,
-                    CategoryId = i
-                });
-            }
-         
-
-            var obj = await _category.BulkInsertPC(list);
-            if (obj)
+            var saved = await _category.ReplaceProductCategoriesAsync(ProductId, CategoryList ?? new List<int>());
+            if (saved)
             {
                 TempData["Success"] = "عملیات با موفقیت انجام گردید";
                 return RedirectToAction("Index", "Product");
             }
-            else
-            {
-                TempData["Error"] = "خطایی رخ داده است";
-                return RedirectToAction("ProductCategory", new { ProductId = ProductId });
-            }
+
+            TempData["Error"] = "خطایی رخ داده است";
+            return RedirectToAction("ProductCategory", new { ProductId });
         }
         [HttpGet]
         public async Task<IActionResult> Delete(int ProductId)
         {
-            var obj = await _Product.GetProductById(ProductId);
-            if (obj == null)
+            var deleteResult = await _deleteProduct.ExecuteAsync(ProductId);
+            if (deleteResult == null)
                 return NotFound();
-            obj.IsDeleted = true;
-            obj.DeleteTime = DateTime.Now;
-            var result = await _Product.Update(obj);
-            if (result!=null)
+            if (deleteResult.Value)
             {
                 TempData["Success"] = "عملیات با موفقیت انجام گردید";
                 return RedirectToAction("Index");

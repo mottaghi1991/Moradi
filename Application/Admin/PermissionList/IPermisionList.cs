@@ -12,6 +12,7 @@ namespace Application.Admin
     {
         #region Area,Controller,Action
        Task<IEnumerable<PermissionList>> GetAllAsync();
+        Task<bool> HasAnyAsync();
         Task<IEnumerable<PermissionList>> GetPermisionByAreaAndControllerAsync(string Area, string Controller);
         Task<IEnumerable<SelectListItem>> GetAllAreaAsync();
         Task<IEnumerable<SelectListItem>> GetControllerByAreaAsync(string Area);

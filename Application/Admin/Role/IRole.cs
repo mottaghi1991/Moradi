@@ -18,5 +18,6 @@ namespace Application.Admin
         Task<bool> BulkInsertAsync(IEnumerable<UserRole> List);
         Task<IEnumerable<UserRole>> GetAllUserRoleAsync();
        Task<bool> UserRoleInsertAsync(UserRole userRole);
+       Task<bool> ReplaceUsersForRoleAsync(int roleId, IEnumerable<int> userIds);
     }
 }

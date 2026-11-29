@@ -43,6 +43,7 @@ namespace Application.Admin
         {
             return await _repository.GetAllAsync();
         }
+        public Task<bool> HasAnyAsync() => _repository.HasAnyAsync();
         public async Task<IEnumerable<PermissionList>> GetPermisionByAreaAndControllerAsync(string Area, string Controller)
         {
             var obj = await _repository.GetAllAsync();

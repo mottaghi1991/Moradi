@@ -30,4 +30,22 @@ public sealed class CategoryRepository : ICategoryRepository
         .AsNoTracking().Where(x => x.ProductId == productId).Include(x => x.Product).Include(x => x.Category).ToListAsync();
     public async Task<bool> InsertProductCategoriesAsync(IReadOnlyCollection<ProductCategory> items) { _context.ProductCategories.AddRange(items); return await _context.SaveChangesAsync() > 0; }
     public async Task<bool> DeleteProductCategoriesAsync(IReadOnlyCollection<ProductCategory> items) { _context.ProductCategories.RemoveRange(items); return await _context.SaveChangesAsync() > 0; }
+    public async Task<bool> ReplaceProductCategoriesAsync(int productId, IReadOnlyCollection<ProductCategory> replacement)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            await _context.ProductCategories.Where(item => item.ProductId == productId).ExecuteDeleteAsync();
+            if (replacement.Count > 0)
+                await _context.ProductCategories.AddRangeAsync(replacement);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+    }
 }

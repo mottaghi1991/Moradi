@@ -26,6 +26,7 @@ namespace Application.Dr
         Task<bool> UpdateToSend(int UserDietId);
         Task<bool> UpdateToFirstPay(int UserdietId, string Authority);
         Task<bool> UpdateToFinaltPay(UserDiet userDiet);
+        Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt);
         Task<UserDiet> GetUserDietById(int UserDietId);
         Task<(UserDiet UserDiet, bool IsDuplicate)> InsertAnswerAsync(ShowQuestionToUserVM vm,int UserId);
        

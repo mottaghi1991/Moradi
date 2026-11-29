@@ -15,4 +15,13 @@ public sealed class CategoryService : ICategory
     public async Task<IEnumerable<ProductCategory>> GetCateoryOfProduct(int ProductId) => await _repository.GetProductCategoriesAsync(ProductId);
     public Task<bool> BulkDeletePC(List<ProductCategory> productCategories) => _repository.DeleteProductCategoriesAsync(productCategories);
     public Task<bool> BulkInsertPC(List<ProductCategory> productCategories) => _repository.InsertProductCategoriesAsync(productCategories);
+    public Task<bool> ReplaceProductCategoriesAsync(int productId, IEnumerable<int> categoryIds)
+    {
+        var replacement = categoryIds.Distinct().Select(categoryId => new ProductCategory
+        {
+            ProductId = productId,
+            CategoryId = categoryId
+        }).ToArray();
+        return _repository.ReplaceProductCategoriesAsync(productId, replacement);
+    }
 }

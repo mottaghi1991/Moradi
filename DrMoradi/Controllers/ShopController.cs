@@ -12,21 +12,21 @@ namespace DrMoradi.Controllers
     {
         private readonly IProduct _product;
         private readonly IProvince _province;
-        private readonly ICategory _category;
+        private readonly IGetPublicShopPageQuery _shopPage;
 
-        public ShopController(IProduct product, IProvince province, ICategory category)
+        public ShopController(IProduct product, IProvince province, IGetPublicShopPageQuery shopPage)
         {
             _product = product;
             _province = province;
-            _category = category;
+            _shopPage = shopPage;
         }
 
         public async Task<IActionResult> Index(int? categoryId, string sort)
         {
             
-            ViewBag.Categories = new SelectList(await _category.GetAllByActive(true),"Id", "CategoryName",categoryId);
-            var obj = await _product.getByFilter(categoryId, sort);
-            return View(obj);
+            var page = await _shopPage.ExecuteAsync(categoryId, sort);
+            ViewBag.Categories = new SelectList(page.Categories, "Id", "CategoryName", categoryId);
+            return View(page.Products);
         }
         public async Task<IActionResult> ProductDetail(int ProductId)
         {

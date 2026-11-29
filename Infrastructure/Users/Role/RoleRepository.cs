@@ -20,4 +20,22 @@ public sealed class RoleRepository : IRoleRepository
     public async Task<bool> InsertUserRoleAsync(UserRole role) { _context.Set<UserRole>().Add(role); return await _context.SaveChangesAsync() > 0; }
     public async Task<bool> InsertUserRolesAsync(IEnumerable<UserRole> roles) { _context.Set<UserRole>().AddRange(roles); return await _context.SaveChangesAsync() > 0; }
     public async Task<bool> DeleteUserRolesAsync(IEnumerable<UserRole> roles) { _context.Set<UserRole>().RemoveRange(roles); return await _context.SaveChangesAsync() > 0; }
+    public async Task<bool> ReplaceUsersForRoleAsync(int roleId, IReadOnlyCollection<UserRole> replacement)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            await _context.Set<UserRole>().Where(item => item.RoleId == roleId).ExecuteDeleteAsync();
+            if (replacement.Count > 0)
+                await _context.Set<UserRole>().AddRangeAsync(replacement);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            return false;
+        }
+    }
 }

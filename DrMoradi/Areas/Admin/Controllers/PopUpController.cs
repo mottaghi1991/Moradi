@@ -2,6 +2,7 @@ using AutoMapper;
 using Application.Legacy.Dto.ViewModel.Dr.DietVm;
 using Application.Legacy.Dto.ViewModel.main;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.MainPage;
 using Domain.Dr;
 using Domain.Main;
@@ -19,11 +20,13 @@ namespace DrMoradi.Areas.Admin.Controllers
     {
         private readonly IPopUpService _popUp;
         private readonly IMapper _mapper;
+        private readonly IFileStorage _fileStorage;
 
-        public PopUpController(IPopUpService popUp, IMapper mapper)
+        public PopUpController(IPopUpService popUp, IMapper mapper, IFileStorage fileStorage)
         {
             _popUp = popUp;
             _mapper = mapper;
+            _fileStorage = fileStorage;
         }
         [HttpGet]
         public async Task<IActionResult> Index()
@@ -55,7 +58,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
                 try
                 {
-                    FileTools.ChechSize(upVm.ImageFile, 1);
+                    _fileStorage.CheckSize(upVm.ImageFile, 1);
 
                 }
                 catch
@@ -64,9 +67,9 @@ namespace DrMoradi.Areas.Admin.Controllers
                     return View(upVm);
                 }
                
-                FIleName = FileTools.GetFileName(upVm.ImageFile);
+                FIleName = _fileStorage.GetFileName(upVm.ImageFile);
 
-                var FileResult = FileTools.UploadFile(upVm.ImageFile, FIleName, "popUp");
+                var FileResult = _fileStorage.UploadFile(upVm.ImageFile, FIleName, "popUp");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -83,7 +86,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             if (upVm.ImageFile != null)
             {
-                FileTools.DeleteFile(FilePAth);
+                _fileStorage.DeleteFile(FilePAth);
             }
             TempData[Error] = ErrorMessage;
             return View(upVm);
@@ -126,7 +129,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
                 try
                 {
-                    FileTools.ChechSize(upVm.ImageFile, 1);
+                    _fileStorage.CheckSize(upVm.ImageFile, 1);
 
                 }
                 catch
@@ -135,9 +138,9 @@ namespace DrMoradi.Areas.Admin.Controllers
                     return View(upVm);
                 }
 
-                FIleName = FileTools.GetFileName(upVm.ImageFile);
+                FIleName = _fileStorage.GetFileName(upVm.ImageFile);
 
-                var FileResult = FileTools.UploadFile(upVm.ImageFile, FIleName, "popUp");
+                var FileResult = _fileStorage.UploadFile(upVm.ImageFile, FIleName, "popUp");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -153,11 +156,11 @@ namespace DrMoradi.Areas.Admin.Controllers
             if (Result)
             {
                 if (upVm.ImageFile != null && !string.IsNullOrWhiteSpace(oldFilePath))
-                    FileTools.DeleteFile(oldFilePath); TempData[Success] = SuccessMessage;
+                    _fileStorage.DeleteFile(oldFilePath); TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
             if (!string.IsNullOrWhiteSpace(newFilePath))
-                FileTools.DeleteFile(newFilePath);
+                _fileStorage.DeleteFile(newFilePath);
             TempData[Error] = ErrorMessage;
             return View(upVm);
         }
@@ -169,7 +172,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             var result =await _popUp.DeleteAsync(pop);
             if (result)
             {
-                FileTools.DeleteFile(pop.Image);
+                _fileStorage.DeleteFile(pop.Image);
                 TempData[Success] =SuccessMessage;
                 return RedirectToAction("Index");
             }

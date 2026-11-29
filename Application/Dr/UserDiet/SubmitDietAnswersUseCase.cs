@@ -3,6 +3,7 @@ using Application.Legacy.Dto.ViewModel.Dr;
 using Application.Legacy.Dto.ViewModel.Dr.QuestionFolder;
 using Domain.Dr;
 using Domain;
+using Application.Legacy.Extensions;
 
 namespace Application.Dr;
 
@@ -41,6 +42,20 @@ public sealed class SubmitDietAnswersUseCase : ISubmitDietAnswersUseCase
 
             return new(SubmitDietAnswersOutcome.Prepared, profile.FullName);
         }
+    }
+
+    public DietAnswerUploadValidation ValidateUploads(ShowQuestionToUserVM form)
+    {
+        var files = form.Questions?
+            .Where(question => question.Attachments != null)
+            .SelectMany(question => question.Attachments!)
+            .ToList() ?? new List<Microsoft.AspNetCore.Http.IFormFile>();
+
+        if (FileTools.GetAllSize(files) / 1024 / 1024 > 2)
+            return DietAnswerUploadValidation.TooLarge;
+        return FileTools.IsValidUploadedFile(files)
+            ? DietAnswerUploadValidation.Valid
+            : DietAnswerUploadValidation.InvalidFile;
     }
 
     public async Task<SubmitDietAnswersResult> ExecuteAsync(ShowQuestionToUserVM form, int userId, string? recipientName)

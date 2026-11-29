@@ -17,4 +17,9 @@ public sealed class RoleService : IRole
     public Task<bool> BulkInsertAsync(IEnumerable<UserRole> List) => _repository.InsertUserRolesAsync(List);
     public async Task<IEnumerable<UserRole>> GetAllUserRoleAsync() => await _repository.GetUserRolesAsync();
     public Task<bool> UserRoleInsertAsync(UserRole userRole) => _repository.InsertUserRoleAsync(userRole);
+    public Task<bool> ReplaceUsersForRoleAsync(int roleId, IEnumerable<int> userIds)
+    {
+        var replacement = userIds.Distinct().Select(userId => new UserRole { RoleId = roleId, UserId = userId }).ToArray();
+        return _repository.ReplaceUsersForRoleAsync(roleId, replacement);
+    }
 }

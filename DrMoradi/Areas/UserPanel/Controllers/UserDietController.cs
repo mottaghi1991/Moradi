@@ -1,5 +1,4 @@
 using Application.Legacy.Dto.ViewModel.Dr;
-using Application.Legacy.Dto.ViewModel.Dr.QuestionFolder;
 using Application.Legacy.Dto.ViewModel.Dr.DietVM;
 using Application.Legacy.Dto.ViewModel.User;
 using Application.Legacy.Extensions;
@@ -9,7 +8,6 @@ using Domain;
 using Domain.Dr;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using WebStore.Base;
 
 namespace DrMoradi.Areas.UserPanel.Controllers
@@ -18,59 +16,54 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     [Authorize]
     public class UserDietController : BaseController
     {
-        private readonly IQuestion _question;
-        private readonly IUser _User;
         private readonly IDietProfileService _profileService;
-        private readonly IDietEntryUseCase _dietEntry;
+        private readonly IGetDietProfilePageQuery _dietProfilePage;
+        private readonly IGetDietRecipientSelectionPageQuery _dietRecipientSelectionPage;
+        private readonly IGetDietEntryFormUseCase _dietEntryForm;
+        private readonly IDietFormQuery _dietFormQuery;
+        private readonly IShowLastDietQuery _showLastDietQuery;
         private readonly IConfirmExpiredDietUseCase _confirmExpiredDiet;
         private readonly ISubmitDietAnswersUseCase _submitDietAnswers;
         private readonly IChooseDietRecipientUseCase _chooseDietRecipient;
+        private readonly IGetUserDietOverviewQuery _dietOverview;
         private readonly IUserDiet _userDiet;
-        private readonly IUserAnswer _userAnswer;
-        private readonly IDiet _diet;
-        private readonly IQuestionOptionService _questionOption;
         private readonly ISendDiet _sendDiet;
         private readonly IFileListService _fileList;
         private readonly ILogger<UserDietController> _logger;
-        public UserDietController(IQuestion question, IUserDiet userDiet, IUserAnswer userAnswer, IDiet diet, IQuestionOptionService questionOption, ISendDiet sendDiet, IFileListService fileList, ILogger<UserDietController> logger, IUser user, IDietProfileService profileService, IDietEntryUseCase dietEntry, IConfirmExpiredDietUseCase confirmExpiredDiet, ISubmitDietAnswersUseCase submitDietAnswers, IChooseDietRecipientUseCase chooseDietRecipient)
+        public UserDietController(IUserDiet userDiet, ISendDiet sendDiet, IFileListService fileList, ILogger<UserDietController> logger, IDietProfileService profileService, IGetDietProfilePageQuery dietProfilePage, IGetDietRecipientSelectionPageQuery dietRecipientSelectionPage, IGetDietEntryFormUseCase dietEntryForm, IDietFormQuery dietFormQuery, IShowLastDietQuery showLastDietQuery, IConfirmExpiredDietUseCase confirmExpiredDiet, ISubmitDietAnswersUseCase submitDietAnswers, IChooseDietRecipientUseCase chooseDietRecipient, IGetUserDietOverviewQuery dietOverview)
         {
-            _question = question;
             _userDiet = userDiet;
-            _userAnswer = userAnswer;
-            _diet = diet;
-            _questionOption = questionOption;
             _sendDiet = sendDiet;
             _fileList = fileList;
             _logger = logger;
-            _User = user;
             _profileService = profileService;
-            _dietEntry = dietEntry;
+            _dietProfilePage = dietProfilePage;
+            _dietRecipientSelectionPage = dietRecipientSelectionPage;
+            _dietEntryForm = dietEntryForm;
+            _dietFormQuery = dietFormQuery;
+            _showLastDietQuery = showLastDietQuery;
             _confirmExpiredDiet = confirmExpiredDiet;
             _submitDietAnswers = submitDietAnswers;
             _chooseDietRecipient = chooseDietRecipient;
+            _dietOverview = dietOverview;
         }
         public async Task<IActionResult> MyDiet()
         {
 
             var userId = User.GetUserId();
-            var owner = await _User.GetUserByUserId(userId);
-            if (owner == null)
+            var overview = await _dietOverview.Execute(userId, HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
+            if (overview == null)
                 return Unauthorized();
 
-            var selfProfile = await _profileService.EnsureSelfProfileAsync(owner);
-            var profiles = await _profileService.GetProfilesAsync(userId);
-            var activeId = HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId);
-            var activeProfile = activeId.HasValue
-                ? await _profileService.GetProfileAsync(userId, activeId.Value)
-                : null;
-            activeProfile ??= selfProfile;
+            var profiles = overview.Profiles;
+            var activeProfile = overview.ActiveProfile;
             HttpContext.Session.SetInt32(DietProfileSession.ActiveProfileId, activeProfile.Id);
 
             ViewBag.Profiles = profiles;
             ViewBag.ActiveProfileId = activeProfile.Id;
             ViewBag.ActiveProfileName = activeProfile.FullName;
-            ViewBag.LegacyDiets = await _userDiet.GetLegacyDietsByUserId(userId);
-            return View(await _userDiet.GetAllDietsByProfileId(userId, activeProfile.Id));
+            ViewBag.LegacyDiets = overview.LegacyDiets;
+            return View(overview.Diets);
         }
      public async Task<IActionResult> showLastDiet(int DietId, int ParentId = 0, int? ProfileId = null)
         {
@@ -80,7 +73,10 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
                 return BadRequest("شناسه رژیم نامعتبر است.");
             }
-            var diet = await _diet.GetDietById(DietId);
+            var resolution = await _chooseDietRecipient.ResolveAsync(
+                User.GetUserId(), DietId, ParentId, ProfileId,
+                HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
+            var diet = resolution.Diet;
             if (diet == null)
             {
                 _logger.LogWarning("رژیمی با شناسه {DietId} یافت نشد", DietId);
@@ -91,23 +87,19 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             string recipientName = null;
             if (ParentId != 0)
             {
-                var parentCheck = await _chooseDietRecipient.ValidateParentAsync(User.GetUserId(), DietId, ParentId, ProfileId);
-                if (parentCheck.Outcome != ChooseDietRecipientOutcome.Valid)
+                if (resolution.Outcome != ChooseDietRecipientOutcome.Valid)
                     return NotFound();
-                var parent = parentCheck.Parent!;
+                var parent = resolution.Parent!;
                 profileId = parent.ProfileId;
-                recipientName = parent.Profile?.FullName;
+                recipientName = resolution.Profile?.FullName;
                 if (!profileId.HasValue)
                 {
-                    var parentAnswers = await _userAnswer.GetUserAnswerByUserIdAndUserDietId(parent.UserId, parent.Id);
-                    recipientName = parentAnswers.FirstOrDefault(answer => answer.QuestionId == 1)?.Answer;
+                    recipientName = await _dietFormQuery.GetLegacyRecipientNameAsync(parent.UserId, parent.Id);
                 }
             }
             else
             {
-                var activeProfile = ProfileId.HasValue
-                    ? await _profileService.GetProfileAsync(User.GetUserId(), ProfileId.Value)
-                    : await GetActiveProfileAsync();
+                var activeProfile = resolution.Outcome == ChooseDietRecipientOutcome.Valid ? resolution.Profile : null;
                 if (activeProfile == null)
                     return ProfileId.HasValue ? BadRequest("پروفایل انتخاب‌شده معتبر نیست.") : RedirectToAction("Index", "DietProfile");
                 profileId = activeProfile.Id;
@@ -116,12 +108,12 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     HttpContext.Session.SetInt32(DietProfileSession.ActiveProfileId, activeProfile.Id);
             }
 
-            var existingOrders = await _userDiet.GetAllDietsByUserIdAndDietId(
+            var existingOrders = await _showLastDietQuery.GetOrdersAsync(
                 User.GetUserId(), DietId, profileId, recipientName);
-            if (!existingOrders.Any())
+            if (existingOrders.Count == 0)
                 return RedirectToAction("Index", new { DietId, ParentId, ProfileId = profileId });
 
-            return View(existingOrders.OrderByDescending(order => order.CreateAt).ToList());
+            return View(existingOrders);
         }
 
         [HttpGet]
@@ -173,50 +165,20 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> ChooseRecipient(int DietId, int ParentId = 0)
         {
-            if (DietId <= 0)
-                return BadRequest("شناسه رژیم نامعتبر است.");
+            var result = await _dietRecipientSelectionPage.ExecuteAsync(
+                User.GetUserId(), DietId, ParentId,
+                HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
 
-            var diet = await _diet.GetDietById(DietId);
-            if (diet == null)
-                return NotFound();
-
-            var owner = await _User.GetUserByUserId(User.GetUserId());
-            if (owner == null)
-                return Unauthorized();
-            var selfProfile = await _profileService.EnsureSelfProfileAsync(owner);
-            var profiles = await _profileService.GetProfilesAsync(User.GetUserId());
-            var activeProfileId = HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId);
-            var model = new DietRecipientSelectionVm
+            return result.Outcome switch
             {
-                DietId = DietId,
-                DietName = diet.Name,
-                ParentId = ParentId,
-                Profiles = profiles,
-                SelectedProfileId = activeProfileId.HasValue && profiles.Any(profile => profile.Id == activeProfileId.Value)
-                    ? activeProfileId
-                    : selfProfile.Id
+                DietRecipientSelectionPageOutcome.InvalidDietId => BadRequest("شناسه رژیم نامعتبر است."),
+                DietRecipientSelectionPageOutcome.DietNotFound => NotFound(),
+                DietRecipientSelectionPageOutcome.ProfilesNotFound => Unauthorized(),
+                DietRecipientSelectionPageOutcome.ParentNotAllowed => NotFound(),
+                DietRecipientSelectionPageOutcome.ParentWithoutProfile => RedirectToAction("Index", new { DietId, ParentId }),
+                DietRecipientSelectionPageOutcome.Ready => View(result.Model),
+                _ => throw new InvalidOperationException($"Unhandled recipient page outcome: {result.Outcome}")
             };
-
-            if (ParentId != 0)
-            {
-                var parentCheck = await _chooseDietRecipient.ValidateParentAsync(User.GetUserId(), DietId, ParentId, null);
-                if (parentCheck.Outcome != ChooseDietRecipientOutcome.Valid)
-                    return NotFound();
-                var parent = parentCheck.Parent!;
-
-                if (!parent.ProfileId.HasValue)
-                    return RedirectToAction("Index", new { DietId, ParentId });
-
-                var profile = await _profileService.GetProfileAsync(User.GetUserId(), parent.ProfileId.Value);
-                if (profile == null)
-                    return NotFound();
-
-                model.Profiles = new[] { profile };
-                model.SelectedProfileId = profile.Id;
-                model.IsFollowUp = true;
-            }
-
-            return View(model);
         }
 
         [HttpPost]
@@ -248,7 +210,10 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 return BadRequest("شناسه رژیم نامعتبر است.");
             }
         
-            var diet = await _diet.GetDietById(DietId);
+            var resolution = await _chooseDietRecipient.ResolveAsync(
+                User.GetUserId(), DietId, ParentId, ProfileId,
+                HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
+            var diet = resolution.Diet;
             if (diet == null)
             {
                 _logger.LogWarning("رژیمی با شناسه {DietId} یافت نشد", DietId);
@@ -259,19 +224,16 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             string? profileRelationship = null;
             if (ParentId != 0)
             {
-                var parentCheck = await _chooseDietRecipient.ValidateParentAsync(User.GetUserId(), DietId, ParentId, ProfileId);
-                if (parentCheck.Outcome != ChooseDietRecipientOutcome.Valid)
+                if (resolution.Outcome != ChooseDietRecipientOutcome.Valid)
                     return NotFound();
-                var parent = parentCheck.Parent!;
+                var parent = resolution.Parent!;
                 profileId = parent.ProfileId;
-                profileName = parent.Profile?.FullName;
-                profileRelationship = parent.Profile?.Relationship;
+                profileName = resolution.Profile?.FullName;
+                profileRelationship = resolution.Profile?.Relationship;
             }
             else
             {
-                var selected = ProfileId.HasValue
-                    ? await _profileService.GetProfileAsync(User.GetUserId(), ProfileId.Value)
-                    : await GetActiveProfileAsync();
+                var selected = resolution.Outcome == ChooseDietRecipientOutcome.Valid ? resolution.Profile : null;
                 if (selected == null)
                     return BadRequest("پروفایل انتخاب‌شده معتبر نیست.");
                 profileId = selected.Id;
@@ -283,9 +245,10 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
             var approvedOrderIdText = TempData.Peek("DietReviewRefillOrderId")?.ToString();
             var hasApprovedExpiredOrderId = int.TryParse(approvedOrderIdText, out var approvedExpiredOrderId);
-            var entryDecision = await _dietEntry.ResolveAsync(
-                User.GetUserId(), DietId, profileId, profileName, ParentId,
+            var entryForm = await _dietEntryForm.ExecuteAsync(
+                User.GetUserId(), DietId, diet.Name, ParentId, profileId, profileName, profileRelationship,
                 hasApprovedExpiredOrderId ? approvedExpiredOrderId : null);
+            var entryDecision = entryForm.Decision;
             if (entryDecision.Action == DietEntryAction.ShowLastDiet)
             {
                 return RedirectToAction("showLastDiet", new { DietId, ProfileId = profileId });
@@ -296,63 +259,9 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             // The expired form is the source for the refreshed dynamic form. Keep its
             // answers so the user can review them, while the weight answer cleared by
             // ConfirmExpiredDiet stays empty. File controls cannot be prefilled by HTML.
-            var previousAnswers = !entryDecision.ApprovedExpiredOrderId.HasValue
-                ? new Dictionary<int, string>()
-                : (await _userAnswer.GetUserAnswerByUserIdAndUserDietId(
-                        User.GetUserId(), entryDecision.ApprovedExpiredOrderId.Value))
-                    .Where(answer => !string.IsNullOrWhiteSpace(answer.Answer))
-                    .GroupBy(answer => answer.QuestionId)
-                    .ToDictionary(group => group.Key, group => group.First().Answer);
             TempData.Remove("DietReviewRefillOrderId");
-
-            bool firstform = true;
-            if (ParentId != 0)
-            {
-                firstform = false;
-            }
-
-           
-
-
-
-
             var HasDiet = entryDecision.HasExistingDiet;
-            var obj = await _question.GetQuestionByDietIdAsync(DietId, firstform);
-
-
-            var res = new List<DynamicQuestionVm>();
-            foreach (var q in obj.OrderBy(a => a.Order))
-            {
-                var options = await _questionOption.GetByQuestionIdAsync(q.Id);
-                res.Add(new DynamicQuestionVm
-                {
-                    QuestionId = q.Id,
-                    QuestionText = q.Name,
-                    FieldType = q.FieldType,
-                    Order = q.Order,
-                    IsRequired = q.IsRequired,
-                    DietId = DietId,
-                    Answer = previousAnswers.TryGetValue(q.Id, out var previousAnswer)
-                        && q.FieldType != FieldType.file
-                            ? previousAnswer
-                            : "",
-                    Options = options.Select(o => new SelectListItem
-                    {
-                        Value = o.OptionText,
-                        Text = o.OptionText
-                    }).ToList()
-                });
-            }
-            var data = new ShowQuestionToUserVM()
-            {
-                DietId = DietId,
-                DietName = diet.Name,
-                parentId = ParentId,
-                ProfileId = profileId,
-                ProfileName = profileName,
-                ProfileRelationship = profileRelationship,
-                Questions = res
-            };
+            var data = entryForm.Form!;
             if (HasDiet && ParentId == 0)
             {
                 //return RedirectToAction("showLastDiet", new { DietId = DietId });
@@ -372,18 +281,15 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             _logger.LogInformation("Submitting diet answers for UserId={UserId}, DietId={DietId}", userId, vm.DietId);
             try
             {
-                var files = vm.Questions
-                    .Where(question => question.Attachments != null)
-                    .SelectMany(question => question.Attachments!)
-                    .ToList();
+                var uploadValidation = _submitDietAnswers.ValidateUploads(vm);
 
-                if (FileTools.GetAllSize(files) / 1024 / 1024 > 2)
+                if (uploadValidation == DietAnswerUploadValidation.TooLarge)
                 {
                     TempData["UploadError"] = "حجم فایل‌های آپلودی نمی‌تواند از 2 مگابایت بیشتر باشد.";
                     return View("Index", await make(vm, vm.parentId.GetValueOrDefault(), vm.ProfileId));
                 }
 
-                if (!FileTools.IsValidUploadedFile(files))
+                if (uploadValidation == DietAnswerUploadValidation.InvalidFile)
                 {
                     TempData["UploadError"] = "فرمت فایل‌های آپلودشده معتبر نیست.";
                     return View("Index", await make(vm, vm.parentId.GetValueOrDefault(), vm.ProfileId));
@@ -397,14 +303,17 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
                 if (!ModelState.IsValid)
                 {
-                    var invalidFields = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .Select(entry => new
+                    var invalidFields = new List<object>();
+                    foreach (var entry in ModelState)
+                    {
+                        if (entry.Value?.Errors.Count > 0)
                         {
-                            Field = entry.Key,
-                            Errors = entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()
-                        })
-                        .ToArray();
+                            var errors = new string[entry.Value.Errors.Count];
+                            for (var index = 0; index < entry.Value.Errors.Count; index++)
+                                errors[index] = entry.Value.Errors[index].ErrorMessage;
+                            invalidFields.Add(new { Field = entry.Key, Errors = errors });
+                        }
+                    }
                     _logger.LogWarning("Diet form validation failed for UserId={UserId}. Fields={@InvalidFields}", userId, invalidFields);
                     return View("Index", await make(vm, vm.parentId.GetValueOrDefault(), vm.ProfileId));
                 }
@@ -454,50 +363,8 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         }
         private async Task<ShowQuestionToUserVM> make(ShowQuestionToUserVM vm, int ParentId, int? profileId = null)
         {
-            bool firstform = true;
-            if (ParentId != 0)
-            {
-                firstform = false;
-            }
-            var form = await _userDiet.UserHasDiet(User.GetUserId(), vm.DietId, profileId);
-            var obj = await _question.GetQuestionByDietIdAsync(vm.DietId, firstform);
-
-
-            var res = new List<DynamicQuestionVm>();
-            foreach (var q in obj.OrderBy(a => a.Order))
-            {
-                var options = await _questionOption.GetByQuestionIdAsync(q.Id);
-                res.Add(new DynamicQuestionVm
-                {
-                    QuestionId = q.Id,
-                    QuestionText = q.Name,
-                    FieldType = q.FieldType,
-                    Order = q.Order,
-                    IsRequired = q.IsRequired,
-                    DietId = vm.DietId,
-                    Answer = "",
-                    Options = options.Select(o => new SelectListItem
-                    {
-                        Value = o.OptionText,
-                        Text = o.OptionText
-                    }).ToList()
-                });
-            }
-            var data = new ShowQuestionToUserVM()
-            {
-                DietId = vm.DietId,
-                DietName = vm.DietName,
-                parentId = ParentId,
-                ProfileId = profileId,
-                ProfileName = profileId.HasValue
-                    ? (await _profileService.GetProfileAsync(User.GetUserId(), profileId.Value))?.FullName
-                    : vm.ProfileName,
-                ProfileRelationship = profileId.HasValue
-                    ? (await _profileService.GetProfileAsync(User.GetUserId(), profileId.Value))?.Relationship
-                    : vm.ProfileRelationship,
-                Questions = res
-            };
-            return data;
+            return await _dietFormQuery.BuildAsync(User.GetUserId(), vm.DietId, vm.DietName, ParentId,
+                profileId, vm.ProfileName, vm.ProfileRelationship);
         }
 
         private async Task<Domain.User.DietProfile?> GetActiveProfileAsync()
@@ -511,11 +378,11 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     return selected;
             }
 
-            var owner = await _User.GetUserByUserId(userId);
-            if (owner == null)
+            var profilePage = await _dietProfilePage.Execute(userId);
+            if (profilePage == null)
                 return null;
 
-            var selfProfile = await _profileService.EnsureSelfProfileAsync(owner);
+            var selfProfile = profilePage.SelfProfile;
             HttpContext.Session.SetInt32(DietProfileSession.ActiveProfileId, selfProfile.Id);
             return selfProfile;
         }

@@ -1,7 +1,5 @@
 using Application.Legacy.Dto.Shop.CartDto;
-using Application.Legacy.Extensions;
 using Domain.Shop;
-using System.Security.Claims;
 
 namespace Application.Shop;
 
@@ -12,11 +10,11 @@ public sealed class CartService : ICart
     private readonly IProvince _province;
     public CartService(ICartRepository repository, IProduct product, IProvince province)
     { _repository = repository; _product = product; _province = province; }
-    public async Task<bool> AddToDbCart(ClaimsPrincipal user, int productId, int quantity)
+    public async Task<bool> AddToDbCart(int userId, int productId, int quantity)
     {
         var product = await _product.GetProductById(productId);
         var batch = product?.ProductBatches?.OrderBy(x => x.CreateDate).ThenBy(x => x.Id).FirstOrDefault(x => x.IsActive);
-        return product is not null && batch is not null && await _repository.AddProductAsync(user.GetUserId(), productId, quantity, batch.Id, batch.Price);
+        return product is not null && batch is not null && await _repository.AddProductAsync(userId, productId, quantity, batch.Id, batch.Price);
     }
     public async Task<int> CalculatePrice(int UserId, int proviceId)
     {

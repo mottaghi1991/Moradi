@@ -5,8 +5,16 @@ namespace Application.Dr;
 
 public interface ISubmitDietAnswersUseCase
 {
+    DietAnswerUploadValidation ValidateUploads(ShowQuestionToUserVM form);
     Task<SubmitDietAnswersPreparation> PrepareAsync(ShowQuestionToUserVM form, int userId);
     Task<SubmitDietAnswersResult> ExecuteAsync(ShowQuestionToUserVM form, int userId, string? recipientName);
+}
+
+public enum DietAnswerUploadValidation
+{
+    Valid,
+    TooLarge,
+    InvalidFile
 }
 
 public sealed record SubmitDietAnswersPreparation(

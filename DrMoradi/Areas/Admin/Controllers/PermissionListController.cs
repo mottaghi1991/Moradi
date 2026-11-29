@@ -32,8 +32,7 @@ namespace PersonalSite.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> ShowPermision(string MyArea, string SearchController)
         {
-            var obj1 = await _permisionList.GetAllAsync();
-            if (!obj1.Any())
+            if (!await _permisionList.HasAnyAsync())
             {
                 return RedirectToAction("insertArea");
             }

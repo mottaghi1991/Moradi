@@ -12,4 +12,5 @@ public interface ICategoryRepository
     Task<IReadOnlyList<ProductCategory>> GetProductCategoriesAsync(int productId);
     Task<bool> InsertProductCategoriesAsync(IReadOnlyCollection<ProductCategory> items);
     Task<bool> DeleteProductCategoriesAsync(IReadOnlyCollection<ProductCategory> items);
+    Task<bool> ReplaceProductCategoriesAsync(int productId, IReadOnlyCollection<ProductCategory> replacement);
 }

@@ -10,4 +10,5 @@ public interface IPermissionListRepository
     Task<PermissionList?> GetByIdAsync(int id);
     Task<PermissionList> UpdateAsync(PermissionList permission);
     Task<bool> DeleteAsync(PermissionList permission);
+    Task<bool> HasAnyAsync();
 }

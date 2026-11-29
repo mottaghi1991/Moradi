@@ -15,4 +15,5 @@ public interface IOrderRepository
     Task<bool> CompleteCheckoutAsync(Order order, int userId, IReadOnlyCollection<int> batchIdsToDeactivate);
     Task<bool> UpdateAsync(Order order);
     Task<bool> UpdateAuthorityAsync(int id, string authority);
+    Task<bool> TryMarkPaidAsync(string authority, int amount, string referenceId, DateTime paidAt);
 }

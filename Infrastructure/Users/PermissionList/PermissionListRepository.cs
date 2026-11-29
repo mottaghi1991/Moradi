@@ -18,6 +18,7 @@ public sealed class PermissionListRepository : IPermissionListRepository
     }
     public async Task<PermissionList> InsertAsync(PermissionList permission) { _context.PermissionList.Add(permission); await _context.SaveChangesAsync(); return permission; }
     public Task<PermissionList?> GetByIdAsync(int id) => _context.PermissionList.FirstOrDefaultAsync(x => x.Id == id);
+    public Task<bool> HasAnyAsync() => _context.PermissionList.AnyAsync();
     public async Task<PermissionList> UpdateAsync(PermissionList permission) { _context.PermissionList.Update(permission); await _context.SaveChangesAsync(); return permission; }
     public async Task<bool> DeleteAsync(PermissionList permission) { _context.PermissionList.Remove(permission); return await _context.SaveChangesAsync() > 0; }
 }

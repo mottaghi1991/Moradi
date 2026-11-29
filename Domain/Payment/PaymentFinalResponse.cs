@@ -5,11 +5,14 @@ using System.Text;
 using System.Threading.Tasks;
 using static Domain.Payment.PaymentFirstResponse;
 using static System.Runtime.InteropServices.JavaScript.JSType;
+using Newtonsoft.Json;
 
 namespace Domain.Payment
 {
     public class PaymentFinalResponse
     {
+        [JsonIgnore]
+        public bool FulfillmentClaimed { get; set; }
         public Data data { get; set; }
         public Errors Error { get; set; }
         public class Data

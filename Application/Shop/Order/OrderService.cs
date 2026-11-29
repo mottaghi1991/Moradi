@@ -39,6 +39,8 @@ public sealed class OrderService : IOrder
     public Task<Order?> GetOrderById(int orderId) => _repository.GetByIdAsync(orderId);
     public Task<Order?> GetOrderByAutority(string Autority) => _repository.GetByAuthorityAsync(Autority);
     public Task<bool> UpdateToFinaltPay(Order order) => _repository.UpdateAsync(order);
+    public Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt) =>
+        _repository.TryMarkPaidAsync(authority, amount, referenceId, paidAt);
     public async Task<IEnumerable<Order>> GetAllOrder() => await _repository.GetAllAsync();
     public async Task<Paging<Order>> GetPagedOrdersAsync(int? userId, string paymentStatus, string fullName, string mobile, int pageNumber, int pageSize)
     {

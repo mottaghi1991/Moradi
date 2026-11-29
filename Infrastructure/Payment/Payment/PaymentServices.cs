@@ -129,19 +129,21 @@ namespace Infrastructure.Payment
                 var updateresult=false;
                 if (type == StoreType.Diet)
                 {
-                    var userdiet = await _userDiet.GetUserDietByAuthority(authority);
-                    userdiet.PaymentRefId = (string)result.data.ref_id;
-                    userdiet.PaymentDate = DateTime.UtcNow;
-                    userdiet.Status = UserDietstatus.Pay;
-                    updateresult = await _userDiet.UpdateToFinaltPay(userdiet);
+                    updateresult = await _userDiet.TryMarkPaid(
+                        authority,
+                        amount,
+                        (string)result.data.ref_id,
+                        DateTime.UtcNow);
+                    result.FulfillmentClaimed = updateresult;
                 }
                 if (type == StoreType.Shop)
                 {
-                    var order=await _Order.GetOrderByAutority(authority);
-                    order.PaymentRefId = (string)result.data.ref_id;
-                    order.PaymentDate = DateTime.UtcNow;
-                    order.Status=OrderStatus.Paid;
-                     updateresult = await _Order.UpdateToFinaltPay(order);
+                    updateresult = await _Order.TryMarkPaid(
+                        authority,
+                        amount,
+                        (string)result.data.ref_id,
+                        DateTime.UtcNow);
+                    result.FulfillmentClaimed = updateresult;
                 }
                     if (updateresult)
                     return result;

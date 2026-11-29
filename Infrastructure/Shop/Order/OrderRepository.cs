@@ -49,4 +49,14 @@ public sealed class OrderRepository : IOrderRepository
     }
     public async Task<bool> UpdateAsync(Order order) { _context.Set<Order>().Update(order); return await _context.SaveChangesAsync() > 0; }
     public async Task<bool> UpdateAuthorityAsync(int id, string authority) { var order = await _context.Set<Order>().FindAsync(id); if (order is null) return false; order.PaymentAuthority = authority; return await _context.SaveChangesAsync() > 0; }
+    public async Task<bool> TryMarkPaidAsync(string authority, int amount, string referenceId, DateTime paidAt)
+    {
+        var affected = await _context.Set<Order>()
+            .Where(order => order.PaymentAuthority == authority && order.TotalAmount == amount && order.Status == OrderStatus.Pending)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(order => order.PaymentRefId, referenceId)
+                .SetProperty(order => order.PaymentDate, (DateTime?)paidAt)
+                .SetProperty(order => order.Status, OrderStatus.Paid));
+        return affected == 1;
+    }
 }

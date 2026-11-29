@@ -3,7 +3,6 @@ using Domain.Shop;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -14,7 +13,7 @@ namespace Application.Shop
 
 
       
-        public Task<bool> AddToDbCart(ClaimsPrincipal user, int productId, int quantity);
+        public Task<bool> AddToDbCart(int userId, int productId, int quantity);
  
         public Task<IEnumerable<CartItemDto>> UpdateCart(int UserId);
 

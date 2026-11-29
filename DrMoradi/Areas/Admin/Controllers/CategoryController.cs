@@ -2,6 +2,7 @@ using AutoMapper;
 using Application.Legacy.Dto.ViewModel.Dr.DietVm;
 using Application.Legacy.Dto.ViewModel.Shop.Category;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.Shop;
 using Domain.Dr;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +17,13 @@ namespace Personal.Areas.Admin.Controllers
     {
         private readonly ICategory _Category;
         private readonly IMapper _mapper;
+        private readonly IFileStorage _fileStorage;
 
-        public CategoryController(ICategory Category, IMapper mapper)
+        public CategoryController(ICategory Category, IMapper mapper, IFileStorage fileStorage)
         {
             _Category = Category;
             _mapper = mapper;
+            _fileStorage = fileStorage;
         }
 
         public async Task<IActionResult> Index()
@@ -57,7 +60,7 @@ namespace Personal.Areas.Admin.Controllers
             }
             try
             {
-                FileTools.ChechSize(Category.ImageFile, 1);
+                _fileStorage.CheckSize(Category.ImageFile, 1);
 
             }
             catch
@@ -69,9 +72,9 @@ namespace Personal.Areas.Admin.Controllers
            
 
                 string FIleName, FilePAth = null;
-                FIleName = FileTools.GetFileName(Category.ImageFile);
+                FIleName = _fileStorage.GetFileName(Category.ImageFile);
 
-                var FileResult = FileTools.UploadFile(Category.ImageFile, FIleName, "Category");
+                var FileResult = _fileStorage.UploadFile(Category.ImageFile, FIleName, "Category");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -92,7 +95,7 @@ namespace Personal.Areas.Admin.Controllers
                 }
                 else
                 {
-                    FileTools.DeleteFile(FilePAth);
+                    _fileStorage.DeleteFile(FilePAth);
                     TempData[Error] = ErrorMessage;
                     return RedirectToAction("Index");
                 }
@@ -141,7 +144,7 @@ namespace Personal.Areas.Admin.Controllers
                 }
                 try
                 {
-                    FileTools.ChechSize(CategoryVm.ImageFile, 1);
+                    _fileStorage.CheckSize(CategoryVm.ImageFile, 1);
 
                 }
                 catch
@@ -151,8 +154,8 @@ namespace Personal.Areas.Admin.Controllers
                 }
 
                 string FIleName, FilePAth = null;
-                FIleName = FileTools.GetFileName(CategoryVm.ImageFile);
-                var FileResult = FileTools.UploadFile(CategoryVm.ImageFile, FIleName, "Category");
+                FIleName = _fileStorage.GetFileName(CategoryVm.ImageFile);
+                var FileResult = _fileStorage.UploadFile(CategoryVm.ImageFile, FIleName, "Category");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -167,12 +170,12 @@ namespace Personal.Areas.Admin.Controllers
             if (result != null)
             {
                 if (CategoryVm.ImageFile != null)
-                    FileTools.DeleteFile(oldimage);
+                    _fileStorage.DeleteFile(oldimage);
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
             if (oldimage != CategoryVm.Image)
-                FileTools.DeleteFile(CategoryVm.Image);
+                _fileStorage.DeleteFile(CategoryVm.Image);
            
                 TempData[Error] = ErrorMessage;
                 return RedirectToAction("Index");

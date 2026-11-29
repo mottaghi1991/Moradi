@@ -1,5 +1,4 @@
 using Application.Dr;
-using Application.Users;
 using Application.Legacy.Dto.ViewModel.User;
 using Application.Legacy.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -13,37 +12,38 @@ namespace DrMoradi.Areas.UserPanel.Controllers;
 public class DietProfileController : BaseController
 {
     private readonly IDietProfileService _profiles;
-    private readonly IUser _users;
+    private readonly IGetDietProfilePageQuery _getPage;
+    private readonly IGetDietProfileManagementPageQuery _managementPage;
 
-    public DietProfileController(IDietProfileService profiles, IUser users)
+    public DietProfileController(IDietProfileService profiles, IGetDietProfilePageQuery getPage, IGetDietProfileManagementPageQuery managementPage)
     {
         _profiles = profiles;
-        _users = users;
+        _getPage = getPage;
+        _managementPage = managementPage;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index(string? returnUrl = null)
     {
         var userId = User.GetUserId();
-        var owner = await _users.GetUserByUserId(userId);
-        if (owner == null)
+        var page = await _getPage.Execute(userId);
+        if (page == null)
             return Unauthorized();
 
-        await _profiles.EnsureSelfProfileAsync(owner);
         ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
-        return View(new DietProfilePageVm { Profiles = await _profiles.GetProfilesAsync(userId) });
+        return View(new DietProfilePageVm { Profiles = page.Profiles });
     }
 
     [HttpGet]
     public async Task<IActionResult> Choose()
     {
         var userId = User.GetUserId();
-        var owner = await _users.GetUserByUserId(userId);
-        if (owner == null)
+        var page = await _getPage.Execute(userId);
+        if (page == null)
             return Unauthorized();
 
-        var selfProfile = await _profiles.EnsureSelfProfileAsync(owner);
-        var profiles = await _profiles.GetProfilesAsync(userId);
+        var selfProfile = page.SelfProfile;
+        var profiles = page.Profiles;
         if (profiles.Count <= 1)
         {
             HttpContext.Session.SetInt32(DietProfileSession.ActiveProfileId, selfProfile.Id);
@@ -60,13 +60,13 @@ public class DietProfileController : BaseController
         returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         ViewBag.ReturnUrl = returnUrl;
         var userId = User.GetUserId();
-        var owner = await _users.GetUserByUserId(userId);
-        if (owner == null)
+        var profiles = await _managementPage.ExecuteAsync(userId);
+        if (profiles == null)
             return Unauthorized();
 
         if (!ModelState.IsValid)
         {
-            model.Profiles = await _profiles.GetProfilesAsync(userId);
+            model.Profiles = profiles;
             return View("Index", model);
         }
 
@@ -80,7 +80,7 @@ public class DietProfileController : BaseController
         if (profile == null)
         {
             ModelState.AddModelError(string.Empty, "ساخت پروفایل انجام نشد. اطلاعات را بررسی کنید.");
-            model.Profiles = await _profiles.GetProfilesAsync(userId);
+            model.Profiles = profiles;
             return View("Index", model);
         }
 

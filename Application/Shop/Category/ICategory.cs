@@ -21,5 +21,6 @@ namespace Application.Shop
         public Task<IEnumerable<ProductCategory>> GetCateoryOfProduct(int ProductId);
         Task<bool> BulkDeletePC(List<ProductCategory> productCategories);
         Task<bool> BulkInsertPC(List<ProductCategory> productCategories);
+        Task<bool> ReplaceProductCategoriesAsync(int productId, IEnumerable<int> categoryIds);
     }
 }

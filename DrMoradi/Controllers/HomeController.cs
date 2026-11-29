@@ -23,14 +23,22 @@ namespace DrMoradi.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly IGetSiteSettingsUseCase _getSiteSettings;
+        private readonly IGetDietDetailPageQuery _dietDetailPage;
+        private readonly IGetContactPageQuery _contactPage;
+        private readonly ICalculateBmiUseCase _calculateBmi;
         private readonly IDiet _diet;
         private readonly IComment _comment;
+        private readonly IHomeCommentUseCase _homeComments;
       
 
-        public HomeController(ILogger<HomeController> logger, IGetSiteSettingsUseCase getSiteSettings, IDiet diet, IComment comment)
+        public HomeController(ILogger<HomeController> logger, IGetSiteSettingsUseCase getSiteSettings, IDiet diet, IComment comment, IGetDietDetailPageQuery dietDetailPage, IGetContactPageQuery contactPage, ICalculateBmiUseCase calculateBmi, IHomeCommentUseCase homeComments)
         {
             _logger = logger;
             _getSiteSettings = getSiteSettings;
+            _dietDetailPage = dietDetailPage;
+            _contactPage = contactPage;
+            _calculateBmi = calculateBmi;
+            _homeComments = homeComments;
             _diet = diet;
             _comment = comment;
      
@@ -55,17 +63,8 @@ namespace DrMoradi.Controllers
         [HttpGet]
         public async Task<IActionResult> DietDetail(int DietId)
         {
-            var diet = await _diet.GetDietById(DietId);
-            if(diet==null)
-            {
-                return NotFound();
-            }
-            var obj = new ShowDietDetailVm()
-            {
-                diet = diet,
-                comments = await _comment.GetCommentsByDietId(DietId),
-            };
-            return View(obj);
+            var page = await _dietDetailPage.ExecuteAsync(DietId);
+            return page == null ? NotFound() : View(page);
         }
         [Route("/NotFound")]
         public IActionResult NotFound(string Path)
@@ -84,12 +83,7 @@ namespace DrMoradi.Controllers
         [Route("/Contact")]
         public async Task<IActionResult> Contact()
         {
-            var vm = new ShowContactUsVM()
-            {
-                Setting = await _getSiteSettings.ExecuteAsync(),
-                comments = await _comment.GetHomeComment()
-            };
-            return View(vm);
+            return View(await _contactPage.ExecuteAsync());
         }
 
 
@@ -105,7 +99,7 @@ namespace DrMoradi.Controllers
             return View();
         }
         [HttpPost]
-        public IActionResult BMI( BMI model)
+        public IActionResult BMI(BMI model)
         {
             if (!ModelState.IsValid)
             {
@@ -114,74 +108,7 @@ namespace DrMoradi.Controllers
                 // پاسخ خطا به صورت JSON و با وضعیت 400
                 return BadRequest(new { Success = false, Message = "اطلاعات کامل وارد نشده." });
             }
-        
-            double idealBase,ideal, health = 0;
-            if (model.Gender == Gender.man)
-            {
-                idealBase = (48.1 + 1.1 * (model.Height - 152));
-            }
-            else
-            {
-                idealBase = (45.5 + 0.9 * (model.Height - 152));
-            }
-             ideal = idealBase;
-             health = idealBase * 1.10;
-            switch (model.Stone)
-            {
-                case Stone.dorosht:
-                    ideal = idealBase * 1.10;   
-                    health = idealBase * 1.10 * 1.10;
-                    break;
-                case Stone.riz:
-                    ideal = idealBase * 0.90;   
-                    health = idealBase * 0.90 * 1.10;
-
-                    break;
-                case Stone.motevaset:
-                    ideal = idealBase;
-                    health = idealBase * 1.10;
-                    break;
-
-            }
-            if (model.Age > 50)
-            {
-                ideal *= 1.10;
-                health *= 1.10;
-            }
-            double bmi = model.Weight / Math.Pow(model.Height / 100.0, 2);
-            string weightStatus=null,color=null;
-            if(model.Weight<ideal)
-            {
-                weightStatus = "شما کمبود وزن دارید";
-                color = "#76a9ff"; // آبی
-            }
-            else if (ideal<=model.Weight &&model.Weight<=health)
-            {
-                weightStatus = "شما وزن نرمال دارید";
-                color = "#78f9a6"; // سبز
-            }
-            else if (model.Weight>health)
-            {
-                weightStatus = "شما اضافه وزن دارید";
-                color = "#f9be78"; // نارنجی
-            }
-          
-            var result = new
-            {
-                BMIValue = Math.Round(bmi, 2),
-                WeightStatus = weightStatus,
-                IdealWeight = Math.Round(ideal, 1),
-                HealthyWeight = Math.Round(health, 1),
-                Description = "...",
-                AdviceTitle = "پیشنهاد ما برای شما",
-                AdviceDetail = "...",
-                ButtonText = "مشاهده رژیم‌های غذایی",
-                DangerText = weightStatus.Contains("چاق") || weightStatus.Contains("اضافه") ? "شما اضافه وزن دارید" : "",
-                Color = color ,// رنگ رو اضافه کردیم,
-                showadvice = weightStatus != "نرمال"
-            };
-
-            return Json(result);
+            return Json(_calculateBmi.Execute(model));
         }
 
 
@@ -195,17 +122,7 @@ namespace DrMoradi.Controllers
                 comment.status = "false";
                 return ViewComponent("CommentComponent", new { model = comment });
             }
-            var result = await _comment.Insert(new Comment()
-            {
-                CreateDate = DateTime.Now,
-                EntityType = EntityType.Home,
-                IsApproved = false,
-                IsDeleted = false,
-                Mobile = comment.Mobile,
-                Name = comment.Name,
-                Text = comment.Text,
-
-            });
+            var result = await _homeComments.AddUsualCommentAsync(comment);
             if (result)
             {
                 comment.status = "true";
@@ -226,17 +143,7 @@ namespace DrMoradi.Controllers
 
             try
             {
-                var result = await _comment.Insert(new Comment()
-                {
-                    CreateDate = DateTime.Now,
-                    EntityType = type,
-                    EntityId = Id,
-                    IsApproved = false,
-                    UserId = User.GetUserId(),
-                    Text = message,
-
-
-                });
+                var result = await _homeComments.AddCommentAsync(message, User.GetUserId(), Id, type);
                 if (result)
                     return Json(new { success = true, message = "پیام شما با موفقیت ثبت شد" });
                 else
@@ -267,19 +174,7 @@ namespace DrMoradi.Controllers
                 TempData[BaseController.Error] = "وارد کردن پاسخ اجباری می باشد";
                 return RedirectToAction("DietDetail", new { DietId = EntityId });
             }
-            var obj = new Comment()
-            {
-                ParentId = ParentId,
-                UserId = User.GetUserId(),
-                Text = Text,
-                EntityType = EntityType,
-                EntityId = EntityId,
-                CreateDate = DateTime.UtcNow,
-                IsApproved = false
-
-
-            };
-            var result =await _comment.Insert(obj);
+            var result = await _homeComments.ReplyAsync(Text, User.GetUserId(), ParentId, EntityId, EntityType);
             if(result)
                 TempData[Success] = "نظر شما با موفقیت ثبت گردید";
             else

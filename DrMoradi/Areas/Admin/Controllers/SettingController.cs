@@ -2,6 +2,7 @@ using AutoMapper;
 using Application.Legacy.Dto.ViewModel.Admin;
 using Application.Legacy.Dto.ViewModel.Admin.SettingDto;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.Admin;
 using Application.Admin;
 using Application.Seo;
@@ -24,13 +25,15 @@ namespace Mandella.Areas.Admin.Controllers
         private readonly IMapper _mapper;
         private readonly IOptions<Setting> _Headersetting;
         private readonly ISeoSetting _seoSetting;
-        public SettingController(IGetSiteSettingsUseCase getSiteSettings, IUpdateSiteSettingsUseCase updateSiteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSetting seoSetting)
+        private readonly IFileStorage _fileStorage;
+        public SettingController(IGetSiteSettingsUseCase getSiteSettings, IUpdateSiteSettingsUseCase updateSiteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSetting seoSetting, IFileStorage fileStorage)
         {
             _getSiteSettings = getSiteSettings;
             _updateSiteSettings = updateSiteSettings;
             _mapper = mapper;
             _Headersetting = headersetting;
             _seoSetting = seoSetting;
+            _fileStorage = fileStorage;
         }
         public async Task<IActionResult> Index()
         {
@@ -51,32 +54,32 @@ namespace Mandella.Areas.Admin.Controllers
             var old = await _getSiteSettings.ExecuteAsync();
             if(setting.LogoFile!=null)
             {
-                var Logoname = FileTools.GetFileName(setting.LogoFile);
-                var path = FileTools.UploadFile(setting.LogoFile, Logoname, PathTools.Logo);
+                var Logoname = _fileStorage.GetFileName(setting.LogoFile);
+                var path = _fileStorage.UploadFile(setting.LogoFile, Logoname, PathTools.Logo);
                 old.Logo = path.FilePath;
             }
             if (setting.MainBannerFile != null)
             {
-                var Bannername = FileTools.GetFileName(setting.MainBannerFile);
-                var path = FileTools.UploadFile(setting.LogoFile, Bannername, "Banner");
+                var Bannername = _fileStorage.GetFileName(setting.MainBannerFile);
+                var path = _fileStorage.UploadFile(setting.LogoFile, Bannername, "Banner");
                 old.MainBanner = path.FilePath;
             }
             if (setting.IconFirstFile != null)
             {
-                var Bannername = FileTools.GetFileName(setting.IconFirstFile);
-                var path = FileTools.UploadFile(setting.IconFirstFile, Bannername, "Icon");
+                var Bannername = _fileStorage.GetFileName(setting.IconFirstFile);
+                var path = _fileStorage.UploadFile(setting.IconFirstFile, Bannername, "Icon");
                 old.IconFirst = path.FilePath;
             }
             if (setting.IconSecondFile != null)
             {
-                var Bannername = FileTools.GetFileName(setting.IconSecondFile);
-                var path = FileTools.UploadFile(setting.IconSecondFile, Bannername, "Icon");
+                var Bannername = _fileStorage.GetFileName(setting.IconSecondFile);
+                var path = _fileStorage.UploadFile(setting.IconSecondFile, Bannername, "Icon");
                 old.IconSecond = path.FilePath;
             }
             if (setting.IconThirdFile != null)
             {
-                var Bannername = FileTools.GetFileName(setting.IconThirdFile);
-                var path = FileTools.UploadFile(setting.IconThirdFile, Bannername, "Icon");
+                var Bannername = _fileStorage.GetFileName(setting.IconThirdFile);
+                var path = _fileStorage.UploadFile(setting.IconThirdFile, Bannername, "Icon");
                 old.IconThird = path.FilePath;
             }
             old.IconFirstLink = setting.IconFirstLink;

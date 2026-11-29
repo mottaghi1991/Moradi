@@ -20,6 +20,7 @@ namespace Application.Shop
         Task<Order?> GetOrderById(int orderId);
         Task<Order?> GetOrderByAutority(string Autority);
         Task<bool> UpdateToFinaltPay(Order order);
+        Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt);
         Task<IEnumerable<Order>> GetAllOrder();
         Task<Paging<Order>> GetPagedOrdersAsync(int? userId, string paymentStatus, string fullName, string mobile, int pageNumber, int pageSize);
 

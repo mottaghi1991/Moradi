@@ -1,7 +1,5 @@
 using Application.Legacy.Dto.Shop.Order;
 using Application.Legacy.Extensions;
-using Application.Sms;
-using Application.Delivery;
 using Application.Shop;
 using Domain;
 using Domain.Shop;
@@ -15,14 +13,14 @@ namespace DrMoradi.Areas.Admin.Controllers
     public class ShopController : BaseController
     {
         private readonly IOrder _order;
-        private readonly IDelivery _Delivery;
-        private readonly ISms _sms;
+        private readonly IShipOrderUseCase _shipOrder;
+        private readonly ICreateAloPeykOrderUseCase _createAloPeykOrder;
 
-        public ShopController(IOrder order, IDelivery delivery, ISms sms)
+        public ShopController(IOrder order, IShipOrderUseCase shipOrder, ICreateAloPeykOrderUseCase createAloPeykOrder)
         {
             _order = order;
-            _Delivery = delivery;
-            _sms = sms;
+            _shipOrder = shipOrder;
+            _createAloPeykOrder = createAloPeykOrder;
         }
 
         public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus , int pageNumber = 1, int pageSize = 5)
@@ -55,13 +53,9 @@ namespace DrMoradi.Areas.Admin.Controllers
 
         public async Task<IActionResult> createAlopeyk(int OrderId)
         {
-            var obj = await _order.GetOrderById(OrderId);
-            if (obj==null)
-            {
+            var result = await _createAloPeykOrder.Execute(OrderId);
+            if (result == null)
                 return NotFound();
-            }
-
-            var result = await _Delivery.CreateAloPeykOrderAsync(obj, obj.ShippingAddress, obj.User);
             return RedirectToAction("Index");
         }
         public async Task<IActionResult> OrderDetail(int OrderId)
@@ -90,14 +84,11 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 return View(postVm);
             }
-            var order = await _order.GetOrderById(postVm.Id);
-            order.SendDate = postVm.SendDate.ToMiladi();
-            order.PostIdentity = postVm.PostIdentity;
-            order.Status = Domain.OrderStatus.Shipped;
-            var result = await _order.Update(order);
-            if(result)
+            var result = await _shipOrder.Execute(postVm.Id, postVm.SendDate.ToMiladi(), postVm.PostIdentity);
+            if (result.Outcome == ShipOrderOutcome.NotFound)
+                return NotFound();
+            if(result.Outcome == ShipOrderOutcome.Updated)
             {
-                await _sms.ProductSend(order.User.UserName, 1466234, ".");
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
@@ -106,19 +97,15 @@ namespace DrMoradi.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Deliverd(int OrderId)
         {
-            var order = await _order.GetOrderById(OrderId);
-            if(order==null)
-            {
+            var result = await _shipOrder.MarkDelivered(OrderId);
+            if (result.Outcome == ShipOrderOutcome.NotFound)
                 return NotFound();
-            }
-            if(order.Status!=Domain.OrderStatus.Shipped)
+            if (result.Outcome == ShipOrderOutcome.InvalidStatus)
             {
                 TempData[Error] = "بسته ارسال نگردیده است";
                 return RedirectToAction("SendPostOrder", new { Orderid = OrderId });
             }
-            order.Status = Domain.OrderStatus.Delivered;
-            var result = await _order.Update(order);
-            if (result)
+            if (result.Outcome == ShipOrderOutcome.Updated)
             {
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");

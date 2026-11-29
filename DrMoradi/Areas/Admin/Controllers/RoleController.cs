@@ -136,43 +136,20 @@ namespace PersonalSite.Areas.Admin.Controllers
             return View(obj);
         }
         [HttpPost]
-        public async  Task<IActionResult> UserRole(List<int> UserList, int RoleId)
+        public async Task<IActionResult> UserRole(List<int>? UserList, int RoleId)
         {
-            var deletedata =await _role.GetAllUSerOfRoleAsync(RoleId);
-            if (deletedata.Any())
-            {
-                if (!await _role.BulkDeleteAsync(deletedata))
-                {
-                    TempData["Error"] = "خطایی رخ داده است";
-                    return RedirectToAction("UserRole", new { RoleId = RoleId });
-                }
+            if (await _role.GetRoleAsync(RoleId) == null)
+                return NotFound();
 
-
-            }
-            List<UserRole> list = new List<UserRole>();
-            foreach (int i in UserList)
-            {
-                list.Add(new UserRole()
-                {
-                    RoleId = RoleId,
-                    UserId = i
-                });
-            }
-    
-
-            var obj =await _role.BulkInsertAsync(list);
-            if (obj)
+            var saved = await _role.ReplaceUsersForRoleAsync(RoleId, UserList ?? new List<int>());
+            if (saved)
             {
                 TempData["Success"] = "عملیات با موفقیت انجام گردید";
                 return RedirectToAction("Index", "Role");
             }
-            else
-            {
-                TempData["Error"] = "خطایی رخ داده است";
-                return RedirectToAction("Index", "Role");
-            }
 
-
+            TempData["Error"] = "خطایی رخ داده است";
+            return RedirectToAction("UserRole", new { RoleId });
         }
         [HttpGet]
         public async Task<IActionResult> RolePermission(int RoleId)

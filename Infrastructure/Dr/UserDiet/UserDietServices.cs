@@ -529,6 +529,17 @@ namespace Infrastructure.Dr
             }
         }
 
+        public async Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt)
+        {
+            var affected = await _context.UserDiet
+                .Where(diet => diet.PaymentAuthority == authority && diet.Amount == amount && diet.Status == UserDietstatus.FillForm)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(diet => diet.PaymentRefId, referenceId)
+                    .SetProperty(diet => diet.PaymentDate, (DateTime?)paidAt)
+                    .SetProperty(diet => diet.Status, UserDietstatus.Pay));
+            return affected == 1;
+        }
+
         public async Task<bool> UpdateToFirstPay(int UserdietId, string Authority)
         {
             var diet=await GetUserDietById(UserdietId);

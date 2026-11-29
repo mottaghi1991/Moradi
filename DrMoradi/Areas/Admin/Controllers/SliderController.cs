@@ -1,6 +1,7 @@
 using AutoMapper;
 using Application.Legacy.Dto.ViewModel.main;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.MainPage;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
@@ -13,11 +14,13 @@ namespace DrMoradi.Areas.Admin.Controllers
     {
         private readonly ISliderService _sliderService;
         private readonly IMapper _mapper;
+        private readonly IFileStorage _fileStorage;
 
-        public SliderController(ISliderService sliderService, IMapper mapper)
+        public SliderController(ISliderService sliderService, IMapper mapper, IFileStorage fileStorage)
         {
             _sliderService = sliderService;
             _mapper = mapper;
+            _fileStorage = fileStorage;
         }
 
         public async Task<IActionResult> Index()
@@ -39,16 +42,16 @@ namespace DrMoradi.Areas.Admin.Controllers
             if (old == null) return NotFound();
             if (slider.DesktopFileImage != null)
             {
-                string filename = FileTools.GetFileName(slider.DesktopFileImage);
-                var uploadfile = FileTools.UploadFile(slider.DesktopFileImage, filename, "Slider");
+                string filename = _fileStorage.GetFileName(slider.DesktopFileImage);
+                var uploadfile = _fileStorage.UploadFile(slider.DesktopFileImage, filename, "Slider");
                 if (uploadfile.Success)
                     old.DesktopFile = uploadfile.FilePath;
             }
 
             if (slider.MobileFileImage != null)
             {
-                string filename = FileTools.GetFileName(slider.MobileFileImage);
-                var uploadfile = FileTools.UploadFile(slider.MobileFileImage, filename, "Slider");
+                string filename = _fileStorage.GetFileName(slider.MobileFileImage);
+                var uploadfile = _fileStorage.UploadFile(slider.MobileFileImage, filename, "Slider");
                 if (uploadfile.Success)
                     old.MobileFile = uploadfile.FilePath;
             }

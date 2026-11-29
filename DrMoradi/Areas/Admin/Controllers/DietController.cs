@@ -5,6 +5,7 @@ using Application.Legacy.Dto.ViewModel.Dr.DietVm;
 using Application.Legacy.Dto.ViewModel.Dr.DietVM;
 using Application.Legacy.Dto.ViewModel.Dr.QuestionFolder;
 using Application.Legacy.Extensions;
+using Application.Files;
 using Application.Dr;
 using Application.Dr;
 using Domain.Dr;
@@ -24,15 +25,17 @@ namespace DrMoradi.Areas.Admin.Controllers
         private readonly IMapper _Mapper;
         private readonly IQuestion _question;
         private readonly IUserDiet _userDiet;
-        private readonly IQuestionOptionService _questionOption;
+        private readonly IDietQuestionFormQuery _dietQuestionFormQuery;
+        private readonly IFileStorage _fileStorage;
 
-        public DietController(IDiet diet, IMapper mapper, IQuestion question, IUserDiet userDiet, IQuestionOptionService questionOption)
+        public DietController(IDiet diet, IMapper mapper, IQuestion question, IUserDiet userDiet, IDietQuestionFormQuery dietQuestionFormQuery, IFileStorage fileStorage)
         {
             _diet = diet;
             _Mapper = mapper;
             _question = question;
             _userDiet = userDiet;
-            _questionOption = questionOption;
+            _dietQuestionFormQuery = dietQuestionFormQuery;
+            _fileStorage = fileStorage;
         }
 
         public async Task<IActionResult> Index()
@@ -76,7 +79,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             try
             {
-                FileTools.ChechSize(addDietVm.ImageFile, 1);
+                _fileStorage.CheckSize(addDietVm.ImageFile, 1);
 
             }
             catch
@@ -89,9 +92,9 @@ namespace DrMoradi.Areas.Admin.Controllers
 
            
             string FIleName, FilePAth = null;
-            FIleName = FileTools.GetFileName(addDietVm.ImageFile);
+            FIleName = _fileStorage.GetFileName(addDietVm.ImageFile);
      
-           var FileResult = FileTools.UploadFile(addDietVm.ImageFile, FIleName, "Diet");
+           var FileResult = _fileStorage.UploadFile(addDietVm.ImageFile, FIleName, "Diet");
             if (!FileResult.Success)
             {
                 ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -105,7 +108,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
-            FileTools.DeleteFile(FilePAth);
+            _fileStorage.DeleteFile(FilePAth);
             TempData[Error] = ErrorMessage;
             return View(addDietVm);
         }
@@ -137,7 +140,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
                 try
                 {
-                    FileTools.ChechSize(editvm.ImageFile, 1);
+                    _fileStorage.CheckSize(editvm.ImageFile, 1);
 
                 }
                 catch
@@ -147,8 +150,8 @@ namespace DrMoradi.Areas.Admin.Controllers
                 }
 
                 string FIleName, FilePAth = null;
-                FIleName = FileTools.GetFileName(editvm.ImageFile);
-                var FileResult = FileTools.UploadFile(editvm.ImageFile, FIleName, "Diet");
+                FIleName = _fileStorage.GetFileName(editvm.ImageFile);
+                var FileResult = _fileStorage.UploadFile(editvm.ImageFile, FIleName, "Diet");
                 if (!FileResult.Success)
                 {
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
@@ -173,12 +176,12 @@ namespace DrMoradi.Areas.Admin.Controllers
             if (Result)
             {
                 if (editvm.ImageFile != null)
-                    FileTools.DeleteFile(oldimage);
+                    _fileStorage.DeleteFile(oldimage);
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
             if(oldimage!=Diet.Image)
-                FileTools.DeleteFile(Diet.Image);
+                _fileStorage.DeleteFile(Diet.Image);
             TempData[Error] = ErrorMessage;
             return View(editvm);
         }
@@ -245,36 +248,7 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var dietQuestions = await _question.GetQuestionByDietIdAsync(DietId, FirstForm);
-
-            var result = new List<DynamicQuestionVm>();
-
-            foreach (var question in dietQuestions.OrderBy(q => q.Order))
-            {
-                var options = await _questionOption.GetByQuestionIdAsync(question.Id);
-
-                result.Add(new DynamicQuestionVm
-                {
-                    QuestionId = question.Id,
-                    QuestionText = question.Name,
-                    FieldType = question.FieldType,
-                    Order = question.Order,
-                    IsRequired = question.IsRequired,
-                    DietId = DietId,
-                    Answer = "",
-                    Options = options.Select(opt => new SelectListItem
-                    {
-                        Value = opt.Id.ToString(),
-                        Text = opt.OptionText
-                    }).ToList()
-                });
-            }
-            var a = new ShowQuestionToUserVM()
-            {
-                DietId = DietId,
-                DietName = diet.Name,
-                Questions = result
-            };
+            var a = await _dietQuestionFormQuery.BuildAsync(diet, FirstForm);
             return View(a);
 
         }
