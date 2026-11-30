@@ -16,8 +16,8 @@ public sealed class SiteSettingsWarmupService : IHostedService
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
-        var getSettings = scope.ServiceProvider.GetRequiredService<IGetSiteSettingsUseCase>();
-        await getSettings.ExecuteAsync();
+        var settings = scope.ServiceProvider.GetRequiredService<ISiteSettingsService>();
+        await settings.GetAsync();
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

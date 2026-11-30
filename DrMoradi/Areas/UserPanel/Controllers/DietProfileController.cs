@@ -12,21 +12,19 @@ namespace DrMoradi.Areas.UserPanel.Controllers;
 public class DietProfileController : BaseController
 {
     private readonly IDietProfileService _profiles;
-    private readonly IGetDietProfilePageQuery _getPage;
-    private readonly IGetDietProfileManagementPageQuery _managementPage;
+    private readonly DietProfileUseCase _useCase;
 
-    public DietProfileController(IDietProfileService profiles, IGetDietProfilePageQuery getPage, IGetDietProfileManagementPageQuery managementPage)
+    public DietProfileController(IDietProfileService profiles, DietProfileUseCase useCase)
     {
         _profiles = profiles;
-        _getPage = getPage;
-        _managementPage = managementPage;
+        _useCase = useCase;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index(string? returnUrl = null)
     {
         var userId = User.GetUserId();
-        var page = await _getPage.Execute(userId);
+        var page = await _useCase.GetPageAsync(userId);
         if (page == null)
             return Unauthorized();
 
@@ -38,7 +36,7 @@ public class DietProfileController : BaseController
     public async Task<IActionResult> Choose()
     {
         var userId = User.GetUserId();
-        var page = await _getPage.Execute(userId);
+        var page = await _useCase.GetPageAsync(userId);
         if (page == null)
             return Unauthorized();
 
@@ -60,7 +58,7 @@ public class DietProfileController : BaseController
         returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         ViewBag.ReturnUrl = returnUrl;
         var userId = User.GetUserId();
-        var profiles = await _managementPage.ExecuteAsync(userId);
+        var profiles = await _useCase.GetManagementPageAsync(userId);
         if (profiles == null)
             return Unauthorized();
 

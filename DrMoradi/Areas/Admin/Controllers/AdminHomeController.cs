@@ -11,10 +11,10 @@ namespace PersonalSite.Areas.Admin.Controllers
 
     public class AdminHomeController : BaseController
     {
-        private readonly IUser _User;
+        private readonly IUserService _User;
         private readonly IMapper _mapper;
         private readonly IAdminReportsUseCase _reports;
-        public AdminHomeController(IUser user, IMapper mapper, IAdminReportsUseCase reports)
+        public AdminHomeController(IUserService user, IMapper mapper, IAdminReportsUseCase reports)
         {
             _User = user;
             _mapper = mapper;
@@ -67,6 +67,7 @@ namespace PersonalSite.Areas.Admin.Controllers
                 return View(model);
             }
             var obj = await _User.GetUserByUserNameAsync(model.UserName);
+            if (obj is null) return NotFound();
             obj.PassWord= PasswordHelper.EncodePasswordMD5(model.PassWord);
             var Result=await _User.UpdateAsync(obj);
             if(Result!=null)

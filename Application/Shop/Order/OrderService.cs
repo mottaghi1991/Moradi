@@ -4,33 +4,12 @@ using Domain.Shop;
 
 namespace Application.Shop;
 
-public sealed class OrderService : IOrder
+public sealed class OrderService : IOrderService
 {
     private readonly IOrderRepository _repository;
-    private readonly ICart _cart;
-    private readonly IProduct _product;
-    public OrderService(IOrderRepository repository, ICart cart, IProduct product) { _repository = repository; _cart = cart; _product = product; }
-    public async Task<Order?> FillOrder(Cart cart, int UserId, int AddressId, int sendPrice, DeliveryMethod method)
-    {
-        var lines = cart.Items.Select(x => new { Item = x, Batch = x.Product.ProductBatches.FirstOrDefault(b => b.IsActive) }).ToList();
-        if (lines.Any(x => x.Batch is null)) return null;
-        var order = new Order { UserId = UserId, OrderDate = DateTime.UtcNow,
-            Amount = lines.Sum(x => x.Batch!.Price * x.Item.Quantity), DeliveryMethod = method,
-            Status = OrderStatus.Pending, ShippingAddressId = AddressId, SendPrice = sendPrice,
-            TotalAmount = lines.Sum(x => x.Batch!.Price * x.Item.Quantity) + sendPrice,
-            OrderItems = lines.Select(x => new OrderItem { ProductId = x.Item.ProductId, Quantity = x.Item.Quantity,
-                UnitPrice = x.Item.UnitPrice, ProductBatchId = x.Item.ProductBatchId }).ToList() };
-        var deactivateBatchIds = new List<int>();
-        foreach (var item in order.OrderItems)
-        {
-            var usage = await _product.GetBatchUsageAsync(item.ProductBatchId);
-            if (usage?.RemainingCount > 0) continue;
-            var batch = await _product.GetProductBatchById(item.ProductBatchId);
-            if (batch is not null && batch.IsActive) deactivateBatchIds.Add(batch.Id);
-        }
-        if (!await _repository.CompleteCheckoutAsync(order, UserId, deactivateBatchIds)) return null;
-        return order;
-    }
+    public OrderService(IOrderRepository repository) { _repository = repository; }
+    public Task<bool> CompleteCheckout(Order order, int userId, IReadOnlyCollection<int> batchIdsToDeactivate) =>
+        _repository.CompleteCheckoutAsync(order, userId, batchIdsToDeactivate);
     public Task<bool> Insert(Order order) => _repository.InsertAsync(order);
     public Task<bool> Update(Order order) => _repository.UpdateAsync(order);
     public Task<Order?> GetOrderByUserId(int userId) => _repository.GetFirstByUserAsync(userId);

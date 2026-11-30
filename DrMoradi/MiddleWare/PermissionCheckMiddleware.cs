@@ -28,7 +28,7 @@ namespace PersonalSite.MiddleWare
             _logger = logger;
         }
 
-        public async Task Invoke(HttpContext httpContext, IUser userService)
+        public async Task Invoke(HttpContext httpContext, IUserService userService)
         {
             var endpoint = httpContext.GetEndpoint();
             if (endpoint == null)
@@ -77,7 +77,7 @@ namespace PersonalSite.MiddleWare
                 }
             }
 
-            var permissionChecker = httpContext.RequestServices.GetRequiredService<Application.Admin.IPermisionList>();
+            var permissionChecker = httpContext.RequestServices.GetRequiredService<Application.Admin.IPermissionListService>();
             
             bool hasAccess =await permissionChecker.HasAccessAsync(httpContext, area, controller, action);
 

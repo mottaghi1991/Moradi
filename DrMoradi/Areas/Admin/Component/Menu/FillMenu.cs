@@ -19,10 +19,10 @@ namespace PersonalSite.Areas.Admin.Component.Menu
     [Authorize]
     public class FillMenu : ViewComponent
     {
-        private IPermisionList _permisionList;
-        private IUser _user;
+        private IPermissionListService _permisionList;
+        private IUserService _user;
 
-        public FillMenu(IPermisionList permisionList, IUser user)
+        public FillMenu(IPermissionListService permisionList, IUserService user)
         {
             _permisionList = permisionList;
             _user = user;

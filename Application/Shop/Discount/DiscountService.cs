@@ -4,7 +4,7 @@ using Application.Legacy.Extensions;
 
 namespace Application.Shop;
 
-public sealed class DiscountService : IDiscount
+public sealed class DiscountService : IDiscountService
 {
     private readonly IDiscountRepository _repository;
     public DiscountService(IDiscountRepository repository) => _repository = repository;

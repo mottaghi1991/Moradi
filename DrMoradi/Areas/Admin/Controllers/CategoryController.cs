@@ -15,11 +15,11 @@ namespace Personal.Areas.Admin.Controllers
     [Area(AreaName.Admin)]
     public class CategoryController : BaseController
     {
-        private readonly ICategory _Category;
+        private readonly ICategoryService _Category;
         private readonly IMapper _mapper;
         private readonly IFileStorage _fileStorage;
 
-        public CategoryController(ICategory Category, IMapper mapper, IFileStorage fileStorage)
+        public CategoryController(ICategoryService Category, IMapper mapper, IFileStorage fileStorage)
         {
             _Category = Category;
             _mapper = mapper;

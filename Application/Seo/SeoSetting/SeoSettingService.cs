@@ -2,7 +2,7 @@ using Domain.Seo;
 
 namespace Application.Seo;
 
-public sealed class SeoSettingService : ISeoSetting
+public sealed class SeoSettingService : ISeoSettingService
 {
     private readonly ISeoSettingRepository _repository;
 

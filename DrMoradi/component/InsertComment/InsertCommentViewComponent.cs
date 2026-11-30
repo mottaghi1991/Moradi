@@ -8,9 +8,9 @@ namespace DrMoradi.component.InsertComment
 {
     public class InsertCommentViewComponent:ViewComponent
     {
-        private readonly IComment _comment;
+        private readonly ICommentService _comment;
 
-        public InsertCommentViewComponent(IComment comment)
+        public InsertCommentViewComponent(ICommentService comment)
         {
             _comment = comment;
         }

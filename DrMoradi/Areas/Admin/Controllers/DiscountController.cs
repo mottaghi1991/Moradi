@@ -13,9 +13,9 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Authorize]
     public class DiscountController : BaseController
     {
-        private readonly IDiscount _discount;
-        private readonly IUser _user;
-        public DiscountController(IDiscount discount, IUser user)
+        private readonly IDiscountService _discount;
+        private readonly IUserService _user;
+        public DiscountController(IDiscountService discount, IUserService user)
         {
             _discount = discount;
             _user = user;

@@ -12,9 +12,9 @@ namespace DrMoradi.Controllers
     [AllowAnonymous]
     public class BlogController : Controller
     {
-        private readonly IPost _post;
+        private readonly IPostService _post;
 
-        public BlogController(IPost post)
+        public BlogController(IPostService post)
         {
             _post = post;
         }

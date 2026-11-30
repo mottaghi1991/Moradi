@@ -8,9 +8,9 @@ namespace DrMoradi.Views.Shared.component.Slider
 {
     public class PostComponent : ViewComponent
     {
-        private readonly IPost _post;
+        private readonly IPostService _post;
 
-        public PostComponent(IPost post)
+        public PostComponent(IPostService post)
         {
             _post = post;
         }

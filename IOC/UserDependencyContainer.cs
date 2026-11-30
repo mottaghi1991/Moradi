@@ -49,47 +49,40 @@ namespace IOC
 
             Services.AddScoped<IUserRepository, UserRepository>();
             Services.AddScoped<IPasswordHasher<MyUser>, PasswordHasher<MyUser>>();
-            Services.AddScoped<IUser, UserService>();
+            Services.AddScoped<IUserService, UserService>();
             Services.AddScoped<IAdminReportsRepository, AdminReportsRepository>();
+            Services.AddScoped<IAdminReportsService, AdminReportsService>();
             Services.AddScoped<IAdminReportsUseCase, AdminReportsUseCase>();
             Services.AddScoped<IUserSupportRepository, UserSupportRepository>();
+            Services.AddScoped<IUserSupportService, UserSupportService>();
             Services.AddScoped<IUserSupportUseCase, UserSupportUseCase>();
 
             #endregion
             #region Dr
             Services.AddScoped<IDietRepository, DietRepository>();
-            Services.AddScoped<IDiet, DietService>();
+            Services.AddScoped<IDietService, DietService>();
             Services.AddScoped<IQuestionRepository, QuestionRepository>();
-            Services.AddScoped<IQuestion, QuestionService>();
-            Services.AddScoped<IUserDiet, UserDietServices>();
-            Services.AddScoped<IDietEntryUseCase, DietEntryUseCase>();
-            Services.AddScoped<IGetDietEntryFormUseCase, GetDietEntryFormUseCase>();
-            Services.AddScoped<IGetUserDietOverviewQuery, GetUserDietOverviewQuery>();
-            Services.AddScoped<IDietFormQuery, DietFormQuery>();
-            Services.AddScoped<IShowLastDietQuery, ShowLastDietQuery>();
-            Services.AddScoped<IAdminUserFormQuery, AdminUserFormQuery>();
-            Services.AddScoped<IDietQuestionFormQuery, DietQuestionFormQuery>();
-            Services.AddScoped<IConfirmExpiredDietUseCase, ConfirmExpiredDietUseCase>();
-            Services.AddScoped<IStartDietPaymentUseCase, StartDietPaymentUseCase>();
-            Services.AddScoped<ICompleteDietPaymentUseCase, CompleteDietPaymentUseCase>();
-            Services.AddScoped<ISubmitDietAnswersUseCase, SubmitDietAnswersUseCase>();
-            Services.AddScoped<IChooseDietRecipientUseCase, ChooseDietRecipientUseCase>();
-            Services.AddScoped<IGetDietRecipientSelectionPageQuery, GetDietRecipientSelectionPageQuery>();
+            Services.AddScoped<IQuestionService, QuestionService>();
+            Services.AddScoped<IUserDietRepository, UserDietRepository>();
+            Services.AddScoped<IUserDietService, UserDietService>();
+            Services.AddScoped<IDietIntakeUseCase, DietIntakeUseCase>();
+            Services.AddScoped<IDietPaymentUseCase, DietPaymentUseCase>();
+            Services.AddScoped<IDietManagementUseCase, DietManagementUseCase>();
+            Services.AddScoped<DietUseCase>();
+            Services.AddScoped<IDietProfileRepository, DietProfileRepository>();
             Services.AddScoped<IDietProfileService, DietProfileService>();
-            Services.AddScoped<IGetDietProfilePageQuery, GetDietProfilePageQuery>();
-            Services.AddScoped<IGetDietProfileManagementPageQuery, GetDietProfileManagementPageQuery>();
+            Services.AddScoped<DietProfileUseCase>();
             Services.AddScoped<IUserAnswerRepository, UserAnswerRepository>();
-            Services.AddScoped<IUserAnswer, UserAnswerService>();
+            Services.AddScoped<IUserAnswerService, UserAnswerService>();
             Services.AddScoped<IQuestionOptionRepository, QuestionOptionRepository>();
             Services.AddScoped<IQuestionOptionService, QuestionOptionService>();
             Services.AddScoped<ISendDietRepository, SendDietRepository>();
-            Services.AddScoped<ISendDiet, SendDietService>();
-            Services.AddScoped<ISendDietToUserUseCase, SendDietToUserUseCase>();
+            Services.AddScoped<ISendDietService, SendDietService>();
             Services.AddScoped<IFileListRepository, FileListRepository>();
             Services.AddScoped<IFileListService, FileListService>();
             Services.AddScoped<IPostRepository, PostRepository>();
             Services.AddHttpClient<IWordPressPostProvider, WordPressPostProvider>();
-            Services.AddScoped<IPost, PostService>();
+            Services.AddScoped<IPostService, PostService>();
 
 
 
@@ -105,11 +98,11 @@ namespace IOC
             #region User
 
             Services.AddScoped<IPermissionListRepository, PermissionListRepository>();
-            Services.AddScoped<IPermisionList, PermissionListService>();
+            Services.AddScoped<IPermissionListService, PermissionListService>();
             Services.AddScoped<IRoleRepository, RoleRepository>();
-            Services.AddScoped<IRole, RoleService>();
+            Services.AddScoped<IRoleService, RoleService>();
             Services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
-            Services.AddScoped<IRolePermission, RolePermissionService>();
+            Services.AddScoped<IRolePermissionService, RolePermissionService>();
             Services.AddScoped<IViewRender, RenderViewToStringServices>();
      
          
@@ -119,10 +112,9 @@ namespace IOC
 
 
             Services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
-            Services.AddScoped<IGetSiteSettingsUseCase, GetSiteSettingsUseCase>();
-            Services.AddScoped<IUpdateSiteSettingsUseCase, UpdateSiteSettingsUseCase>();
-            Services.AddScoped<IGetDietDetailPageQuery, GetDietDetailPageQuery>();
-            Services.AddScoped<IGetContactPageQuery, GetContactPageQuery>();
+            Services.AddScoped<ISiteSettingsService, SiteSettingsService>();
+            Services.AddScoped<IGetDietDetailPageUseCase, GetDietDetailPageUseCase>();
+            Services.AddScoped<IGetContactPageUseCase, GetContactPageUseCase>();
             Services.AddScoped<ICalculateBmiUseCase, CalculateBmiUseCase>();
             Services.AddScoped<IHomeCommentUseCase, HomeCommentUseCase>();
             Services.AddMemoryCache();
@@ -134,33 +126,29 @@ namespace IOC
 
 
             Services.AddScoped<ICategoryRepository, CategoryRepository>();
-            Services.AddScoped<ICategory, CategoryService>();
-            Services.AddScoped<IGetPublicShopPageQuery, GetPublicShopPageQuery>();
+            Services.AddScoped<ICategoryService, CategoryService>();
+            Services.AddScoped<IReplaceProductCategoriesUseCase, ReplaceProductCategoriesUseCase>();
+            Services.AddScoped<IGetPublicShopPageUseCase, GetPublicShopPageUseCase>();
             Services.AddScoped<IProductRepository, ProductRepository>();
-            Services.AddScoped<IProduct, ProductService>();
-            Services.AddScoped<IDeleteProductUseCase, DeleteProductUseCase>();
+            Services.AddScoped<IProductService, ProductService>();
             Services.AddScoped<ICartRepository, CartRepository>();
-            Services.AddScoped<ICart, CartService>();
+            Services.AddScoped<ICartService, CartService>();
             Services.AddScoped<ICartItemRepository, CartItemRepository>();
-            Services.AddScoped<ICartItem, CartItemService>();
-            Services.AddScoped<ICartUseCase, CartUseCase>();
+            Services.AddScoped<ICartItemService, CartItemService>();
             Services.AddScoped<IAddressRepository, AddressRepository>();
-            Services.AddScoped<IAddress, AddressService>();
-            Services.AddScoped<IGetUserAddressesPageQuery, GetUserAddressesPageQuery>();
+            Services.AddScoped<IAddressService, AddressService>();
             Services.AddScoped<IProvinceRepository, ProvinceRepository>();
-            Services.AddScoped<IProvince, ProvinceService>();
+            Services.AddScoped<IPostPriceCalculator, PostPriceCalculator>();
+            Services.AddScoped<IProvinceService, ProvinceService>();
             Services.AddScoped<IOrderRepository, OrderRepository>();
-            Services.AddScoped<IOrder, OrderService>();
-            Services.AddScoped<ICreateShopOrderUseCase, CreateShopOrderUseCase>();
-            Services.AddScoped<IStartShopPaymentUseCase, StartShopPaymentUseCase>();
-            Services.AddScoped<ICompleteShopPaymentUseCase, CompleteShopPaymentUseCase>();
-            Services.AddScoped<IShipOrderUseCase, ShipOrderUseCase>();
-            Services.AddScoped<IGetFinalInvoiceQuery, GetFinalInvoiceQuery>();
-            Services.AddScoped<ICreateAloPeykOrderUseCase, CreateAloPeykOrderUseCase>();
+            Services.AddScoped<IOrderService, OrderService>();
+            Services.AddScoped<IShopCheckoutUseCase, ShopCheckoutUseCase>();
+            Services.AddScoped<IShopPaymentUseCase, ShopPaymentUseCase>();
+            Services.AddScoped<IOrderFulfillmentUseCase, OrderFulfillmentUseCase>();
             Services.AddScoped<IOrderItemRepository, OrderItemRepository>();
-            Services.AddScoped<IOrderItem, OrderItemService>();
+            Services.AddScoped<IOrderItemService, OrderItemService>();
             Services.AddScoped<IDiscountRepository, DiscountRepository>();
-            Services.AddScoped<IDiscount, DiscountService>();
+            Services.AddScoped<IDiscountService, DiscountService>();
             #endregion
             #region Sms
             // Keep SMS failures inside the SMS boundary so they cannot fail order/payment actions.
@@ -169,7 +157,7 @@ namespace IOC
                 provider.GetRequiredService<KavehNegarSmsServices>(),
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ResilientSmsService>>()));
             Services.AddScoped<IUserOtpRepository, UserOtpRepository>();
-            Services.AddScoped<IUserOtp, UserOtpService>();
+            Services.AddScoped<IUserOtpService, UserOtpService>();
 
 
 
@@ -183,9 +171,10 @@ namespace IOC
             Services.AddScoped<ISliderService, SliderService>();
             Services.AddScoped<IPopUpRepository, PopUpRepository>();
             Services.AddScoped<IPopUpService, PopUpService>();
-            Services.AddScoped<IComment, CommentServices>();
+            Services.AddScoped<ICommentRepository, CommentRepository>();
+            Services.AddScoped<ICommentService, CommentService>();
             Services.AddScoped<ISeoSettingRepository, SeoSettingRepository>();
-            Services.AddScoped<ISeoSetting, SeoSettingService>();
+            Services.AddScoped<ISeoSettingService, SeoSettingService>();
 
 
             #endregion

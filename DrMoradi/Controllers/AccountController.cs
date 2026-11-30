@@ -32,14 +32,14 @@ namespace DrMoradi.Controllers
     [AllowAnonymous]
     public class AccountController : BaseController
     {
-        private IUser _user;
+        private IUserService _user;
         private IViewRender _viewRender;
         private readonly ILogger _logger;
         private readonly ISms _sms;
-        private readonly IUserOtp _userOtp;
+        private readonly IUserOtpService _userOtp;
         private readonly IMemoryCache _memoryCache;
         private readonly IWebHostEnvironment _environment;
-        public AccountController(IUser user, IViewRender viewRender, ILoggerFactory factory, ISms sms, IUserOtp userOtp, IMemoryCache memoryCache, IWebHostEnvironment environment)
+        public AccountController(IUserService user, IViewRender viewRender, ILoggerFactory factory, ISms sms, IUserOtpService userOtp, IMemoryCache memoryCache, IWebHostEnvironment environment)
         {
             _user = user;
             _viewRender = viewRender;
@@ -92,7 +92,7 @@ namespace DrMoradi.Controllers
 
             await _userOtp.ResetAsync(model.PhoneNumber);
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await _user.SignIn(HttpContext, user);
+            await SignInUserAsync(user);
 
             var redirectUrl = GetUserRedirectUrl(model.ReturnUrl, user);
             return Redirect(redirectUrl);
@@ -145,7 +145,7 @@ namespace DrMoradi.Controllers
             HttpContext.Session.Remove("PhonePasswordReturnUrl");
 
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await _user.SignIn(HttpContext, user);
+            await SignInUserAsync(user);
             return Redirect(GetUserRedirectUrl(redirectUrl, user));
         }
         [HttpPost]
@@ -186,7 +186,7 @@ namespace DrMoradi.Controllers
             }
 
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            var user = await _user.GetOrCreateUser(phoneNumber);
+            var user = await _user.GetOrCreateUserAsync(phoneNumber);
 
             if (user.IsAdmin)
                 return BadRequest(JsonFailure("برای ورود مدیر از صفحه ورود مدیریت استفاده کنید."));
@@ -205,7 +205,7 @@ namespace DrMoradi.Controllers
             // already has a password. Only first-time SMS users need to set one.
             if (_user.HasPhonePassword(user))
             {
-                await _user.SignIn(HttpContext, user);
+                await SignInUserAsync(user);
                 _logger.LogInformation(EventIdList.Login, "User {UserId} with phone {PhoneNumber} signed in via SMS", user.ItUserId, phoneNumber);
                 return Json(JsonSuccess("ورود موفق", redirectUrl: redirectUrl));
             }
@@ -213,10 +213,23 @@ namespace DrMoradi.Controllers
             HttpContext.Session.SetInt32("PhonePasswordSetupUserId", user.ItUserId);
             HttpContext.Session.SetString("PhonePasswordReturnUrl", redirectUrl);
 
-            await _user.SignIn(HttpContext, user);
+            await SignInUserAsync(user);
             _logger.LogInformation(EventIdList.Login, "User {UserId} with phone {PhoneNumber} verified and signed in via SMS", user.ItUserId, phoneNumber);
             return Json(JsonSuccess("ورود موفق؛ برای تکمیل راه‌اندازی حساب رمز عبور تعیین کنید.", redirectUrl: Url.Content("~/SetPhonePassword")));
 
+        }
+
+        private async Task SignInUserAsync(MyUser user)
+        {
+            AuthorizationSessionCache.Clear(HttpContext.Session);
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.ItUserId.ToString()),
+                new(ClaimTypes.Name, user.FullName ?? ""),
+                new(ClaimTypes.Role, "User")
+            };
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+            await HttpContext.SignInAsync(principal, new AuthenticationProperties { IsPersistent = true });
         }
 
         [HttpPost]

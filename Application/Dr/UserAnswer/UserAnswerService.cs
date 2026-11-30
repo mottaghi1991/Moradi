@@ -3,7 +3,7 @@ using Domain.Dr;
 
 namespace Application.Dr;
 
-public sealed class UserAnswerService : IUserAnswer
+public sealed class UserAnswerService : IUserAnswerService
 {
     private readonly IUserAnswerRepository _repository;
     public UserAnswerService(IUserAnswerRepository repository) => _repository = repository;

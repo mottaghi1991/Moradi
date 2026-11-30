@@ -7,15 +7,15 @@ namespace DrMoradi.Views.Shared.component.Diet
 {
     public class ProductComponent : ViewComponent
     {
-        private readonly IProduct _Product;
+        private readonly IProductService _Product;
 
-        public ProductComponent(IProduct product)
+        public ProductComponent(IProductService product)
         {
             _Product= product;
         }
         public async Task<IViewComponentResult> InvokeAsync()
         {
-            var result = await _Product.GetProductBybcategory(1);
+            var result = await _Product.GetProductsByCategoryAsync(1);
             return View("~/Component/Product/_Product.cshtml", result);
         }
     }

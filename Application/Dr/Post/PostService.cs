@@ -3,7 +3,7 @@ using Domain.Dr;
 
 namespace Application.Dr;
 
-public sealed class PostService : IPost
+public sealed class PostService : IPostService
 {
     private readonly IPostRepository _repository;
     private readonly IWordPressPostProvider _wordpress;

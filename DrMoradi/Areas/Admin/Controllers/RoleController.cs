@@ -21,12 +21,12 @@ namespace PersonalSite.Areas.Admin.Controllers
     [Authorize]
     public class RoleController : Controller
     {
-        private IRole _role;
-        private readonly IUser _user;
-        private readonly IRolePermission _permission;
-        private readonly IPermisionList _permisionList;
+        private IRoleService _role;
+        private readonly IUserService _user;
+        private readonly IRolePermissionService _permission;
+        private readonly IPermissionListService _permisionList;
 
-        public RoleController(IRole role, IRolePermission permission, IPermisionList permisionList, IUser user)
+        public RoleController(IRoleService role, IRolePermissionService permission, IPermissionListService permisionList, IUserService user)
         {
             _role = role;
             _permission = permission;

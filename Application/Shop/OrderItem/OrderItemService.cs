@@ -2,7 +2,7 @@ using Domain.Shop;
 
 namespace Application.Shop;
 
-public sealed class OrderItemService : IOrderItem
+public sealed class OrderItemService : IOrderItemService
 {
     private readonly IOrderItemRepository _repository;
     public OrderItemService(IOrderItemRepository repository) => _repository = repository;

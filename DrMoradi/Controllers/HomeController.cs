@@ -22,19 +22,19 @@ namespace DrMoradi.Controllers
     public class HomeController : BaseController
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly IGetSiteSettingsUseCase _getSiteSettings;
-        private readonly IGetDietDetailPageQuery _dietDetailPage;
-        private readonly IGetContactPageQuery _contactPage;
+        private readonly ISiteSettingsService _siteSettings;
+        private readonly IGetDietDetailPageUseCase _dietDetailPage;
+        private readonly IGetContactPageUseCase _contactPage;
         private readonly ICalculateBmiUseCase _calculateBmi;
-        private readonly IDiet _diet;
-        private readonly IComment _comment;
+        private readonly IDietService _diet;
+        private readonly ICommentService _comment;
         private readonly IHomeCommentUseCase _homeComments;
       
 
-        public HomeController(ILogger<HomeController> logger, IGetSiteSettingsUseCase getSiteSettings, IDiet diet, IComment comment, IGetDietDetailPageQuery dietDetailPage, IGetContactPageQuery contactPage, ICalculateBmiUseCase calculateBmi, IHomeCommentUseCase homeComments)
+        public HomeController(ILogger<HomeController> logger, ISiteSettingsService siteSettings, IDietService diet, ICommentService comment, IGetDietDetailPageUseCase dietDetailPage, IGetContactPageUseCase contactPage, ICalculateBmiUseCase calculateBmi, IHomeCommentUseCase homeComments)
         {
             _logger = logger;
-            _getSiteSettings = getSiteSettings;
+            _siteSettings = siteSettings;
             _dietDetailPage = dietDetailPage;
             _contactPage = contactPage;
             _calculateBmi = calculateBmi;
@@ -46,7 +46,7 @@ namespace DrMoradi.Controllers
         public async Task<IActionResult> Index()
         {
             //var assemblyName = typeof(HomeController).Assembly.FullName;
-            var setting = await _getSiteSettings.ExecuteAsync();
+            var setting = await _siteSettings.GetAsync();
             return View(setting);
         }
 

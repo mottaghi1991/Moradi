@@ -26,7 +26,7 @@ namespace DrMoradi.MiddleWare
 
                 if (fullNameStatus != "true") // یعنی یا مقداردهی نشده یا خالیه
                 {
-                    var inter = httpContext.RequestServices.GetRequiredService<IUser>();
+                    var inter = httpContext.RequestServices.GetRequiredService<IUserService>();
                     var Userinfo = await inter.GetUserByUserId(httpContext.User.GetUserId());
 
                     if (string.IsNullOrWhiteSpace(Userinfo.FullName))

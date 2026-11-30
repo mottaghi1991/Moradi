@@ -3,7 +3,7 @@ using Application.Legacy.Enums;
 
 namespace Application.Admin;
 
-public sealed class RolePermissionService : IRolePermission
+public sealed class RolePermissionService : IRolePermissionService
 {
     private readonly IRolePermissionRepository _repository;
     public RolePermissionService(IRolePermissionRepository repository) => _repository = repository;

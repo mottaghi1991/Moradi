@@ -15,9 +15,9 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(AreaName.Admin)]
     public class CommentController : BaseController
     {
-        private readonly IComment _comment;
+        private readonly ICommentService _comment;
 
-        public CommentController(IComment comment)
+        public CommentController(ICommentService comment)
         {
             _comment = comment;
         }

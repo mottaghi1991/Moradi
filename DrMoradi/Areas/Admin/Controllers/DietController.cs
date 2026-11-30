@@ -21,20 +21,16 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(areaName: AreaName.Admin)]
     public class DietController : BaseController
     {
-        private readonly IDiet _diet;
+        private readonly IDietService _diet;
         private readonly IMapper _Mapper;
-        private readonly IQuestion _question;
-        private readonly IUserDiet _userDiet;
-        private readonly IDietQuestionFormQuery _dietQuestionFormQuery;
+        private readonly DietUseCase _dietUseCase;
         private readonly IFileStorage _fileStorage;
 
-        public DietController(IDiet diet, IMapper mapper, IQuestion question, IUserDiet userDiet, IDietQuestionFormQuery dietQuestionFormQuery, IFileStorage fileStorage)
+        public DietController(IDietService diet, IMapper mapper, DietUseCase dietUseCase, IFileStorage fileStorage)
         {
             _diet = diet;
             _Mapper = mapper;
-            _question = question;
-            _userDiet = userDiet;
-            _dietQuestionFormQuery = dietQuestionFormQuery;
+            _dietUseCase = dietUseCase;
             _fileStorage = fileStorage;
         }
 
@@ -190,18 +186,18 @@ namespace DrMoradi.Areas.Admin.Controllers
         {
             try
             {
-                var Diet = await _diet.GetDietById(DietId);
-                if (Diet == null)
+                var page = await _dietUseCase.GetQuestionAdminPageAsync(DietId, FirstForm);
+                if (page == null)
                 {
                     return NotFound();
                 }
-                ViewBag.Questions = await _question.GetAllAsync();
+                ViewBag.Questions = page.Questions;
                 var obj = new DietQuestionVm()
                 {
                     DietId = DietId,
-                    DietName = Diet.Name,
+                    DietName = page.Diet.Name,
                     FirstForm = FirstForm,
-                    DietQuestion = await _question.GetDietQuestionByDietIdAsync(DietId, FirstForm)
+                    DietQuestion = page.DietQuestions
                 };
                 return View(obj);
             }
@@ -215,13 +211,13 @@ namespace DrMoradi.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DietQuestion(int DietId,List<int> QuestionList,bool FirstForm=false)
         {
-            if (QuestionList == null||DietId<=0)
+            var outcome = await _dietUseCase.UpdateDietQuestionsAsync(DietId, QuestionList, FirstForm);
+            if (outcome == DietQuestionUpdateOutcome.Invalid)
             {
                 TempData[Error] = "هیچ سوالی انتخاب نشده است.";
                 return RedirectToAction("DietQuestion", new { DietId });
             }
-           var result=await _diet.UpdateDietQuestionsAsync(DietId, QuestionList, FirstForm);
-            if(result)
+            if (outcome == DietQuestionUpdateOutcome.Saved)
             {
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
@@ -242,14 +238,8 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            var diet = await _diet.GetDietById(DietId);
-            if (diet == null)
-            {
-                return NotFound();
-            }
-
-            var a = await _dietQuestionFormQuery.BuildAsync(diet, FirstForm);
-            return View(a);
+            var form = await _dietUseCase.GetQuestionFormAsync(DietId, FirstForm);
+            return form == null ? NotFound() : View(form);
 
         }
 

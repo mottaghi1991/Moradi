@@ -6,9 +6,9 @@ namespace DrMoradi.Views.Shared.component.Diet
 {
     public class DietComponent:ViewComponent
     {
-        private readonly IDiet _diet;
+        private readonly IDietService _diet;
 
-        public DietComponent(IDiet diet)
+        public DietComponent(IDietService diet)
         {
             _diet = diet;
         }

@@ -10,11 +10,11 @@ namespace DrMoradi.Controllers
     [AllowAnonymous]
     public class ShopController : Controller
     {
-        private readonly IProduct _product;
-        private readonly IProvince _province;
-        private readonly IGetPublicShopPageQuery _shopPage;
+        private readonly IProductService _product;
+        private readonly IProvinceService _province;
+        private readonly IGetPublicShopPageUseCase _shopPage;
 
-        public ShopController(IProduct product, IProvince province, IGetPublicShopPageQuery shopPage)
+        public ShopController(IProductService product, IProvinceService province, IGetPublicShopPageUseCase shopPage)
         {
             _product = product;
             _province = province;

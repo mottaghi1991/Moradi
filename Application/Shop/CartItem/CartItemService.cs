@@ -2,7 +2,7 @@ using Domain.Shop;
 
 namespace Application.Shop;
 
-public sealed class CartItemService : ICartItem
+public sealed class CartItemService : ICartItemService
 {
     private readonly ICartItemRepository _repository;
     public CartItemService(ICartItemRepository repository) => _repository = repository;

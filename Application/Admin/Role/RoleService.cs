@@ -3,7 +3,7 @@ using Domain.User.Permission;
 
 namespace Application.Admin;
 
-public sealed class RoleService : IRole
+public sealed class RoleService : IRoleService
 {
     private readonly IRoleRepository _repository;
     public RoleService(IRoleRepository repository) => _repository = repository;

@@ -9,12 +9,12 @@ namespace DrMoradi.Views.Shared.component.Footer
 {
     public class FooterComponent:ViewComponent
     {
-        private readonly IGetSiteSettingsUseCase _getSiteSettings;
-        private readonly IDiet _diet;
+        private readonly ISiteSettingsService _siteSettings;
+        private readonly IDietService _diet;
 
-        public FooterComponent(IGetSiteSettingsUseCase getSiteSettings, IDiet diet)
+        public FooterComponent(ISiteSettingsService siteSettings, IDietService diet)
         {
-            _getSiteSettings = getSiteSettings;
+            _siteSettings = siteSettings;
             _diet = diet;
         }
 
@@ -22,7 +22,7 @@ namespace DrMoradi.Views.Shared.component.Footer
         {
             var vm = new ShowFooterVM
             {
-                setting = await _getSiteSettings.ExecuteAsync(),
+                setting = await _siteSettings.GetAsync(),
                 Diet = await _diet.GetAllByActiveAsync(true)
             };
 

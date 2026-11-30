@@ -18,11 +18,11 @@ namespace Infrastructure.Payment
     public class PaymentServices : IPayment
     {
         private readonly HttpClient _httpClient;
-        private readonly IUserDiet _userDiet;
-        private readonly IOrder _Order;
+        private readonly IUserDietService _userDiet;
+        private readonly IOrderService _Order;
         private readonly string _merchantId = "bb48b37a-7d42-4452-b65f-ccf8aa7a4e21";
 
-        public PaymentServices(HttpClient httpClient, IUserDiet userDiet, IOrder order)
+        public PaymentServices(HttpClient httpClient, IUserDietService userDiet, IOrderService order)
         {
             _httpClient = httpClient;
             _userDiet = userDiet;

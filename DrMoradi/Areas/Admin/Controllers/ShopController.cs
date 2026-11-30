@@ -12,15 +12,13 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(AreaName.Admin)]
     public class ShopController : BaseController
     {
-        private readonly IOrder _order;
-        private readonly IShipOrderUseCase _shipOrder;
-        private readonly ICreateAloPeykOrderUseCase _createAloPeykOrder;
+        private readonly IOrderService _order;
+        private readonly IOrderFulfillmentUseCase _orderFulfillment;
 
-        public ShopController(IOrder order, IShipOrderUseCase shipOrder, ICreateAloPeykOrderUseCase createAloPeykOrder)
+        public ShopController(IOrderService order, IOrderFulfillmentUseCase orderFulfillment)
         {
             _order = order;
-            _shipOrder = shipOrder;
-            _createAloPeykOrder = createAloPeykOrder;
+            _orderFulfillment = orderFulfillment;
         }
 
         public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus , int pageNumber = 1, int pageSize = 5)
@@ -53,7 +51,7 @@ namespace DrMoradi.Areas.Admin.Controllers
 
         public async Task<IActionResult> createAlopeyk(int OrderId)
         {
-            var result = await _createAloPeykOrder.Execute(OrderId);
+            var result = await _orderFulfillment.CreateAloPeykOrderAsync(OrderId);
             if (result == null)
                 return NotFound();
             return RedirectToAction("Index");
@@ -84,7 +82,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 return View(postVm);
             }
-            var result = await _shipOrder.Execute(postVm.Id, postVm.SendDate.ToMiladi(), postVm.PostIdentity);
+            var result = await _orderFulfillment.ShipAsync(postVm.Id, postVm.SendDate.ToMiladi(), postVm.PostIdentity);
             if (result.Outcome == ShipOrderOutcome.NotFound)
                 return NotFound();
             if(result.Outcome == ShipOrderOutcome.Updated)
@@ -97,7 +95,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Deliverd(int OrderId)
         {
-            var result = await _shipOrder.MarkDelivered(OrderId);
+            var result = await _orderFulfillment.MarkDeliveredAsync(OrderId);
             if (result.Outcome == ShipOrderOutcome.NotFound)
                 return NotFound();
             if (result.Outcome == ShipOrderOutcome.InvalidStatus)

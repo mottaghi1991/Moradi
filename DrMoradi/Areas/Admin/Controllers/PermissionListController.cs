@@ -20,11 +20,11 @@ namespace PersonalSite.Areas.Admin.Controllers
 
     public class PermissionListController : BaseController
     {
-        private IPermisionList _permisionList;
+        private IPermissionListService _permisionList;
                 
         private ILogger _logger;
 
-        public PermissionListController(IPermisionList permisionList, ILogger<PermissionListController> logger)
+        public PermissionListController(IPermissionListService permisionList, ILogger<PermissionListController> logger)
         {
             _permisionList = permisionList;
             _logger = logger;

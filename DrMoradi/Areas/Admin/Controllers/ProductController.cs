@@ -25,19 +25,20 @@ namespace DrMoradi.Areas.Admin.Controllers
     {
 
     
-        private readonly IProduct _Product;
-        private readonly ICategory _category;
+        private readonly IProductService _Product;
+        private readonly ICategoryService _category;
         private readonly IMapper _mapper;
         private readonly IFileStorage _fileStorage;
-        private readonly IDeleteProductUseCase _deleteProduct;
+        private readonly IReplaceProductCategoriesUseCase _replaceProductCategories;
 
-        public ProductController(IProduct product, ICategory category, IMapper mapper, IFileStorage fileStorage, IDeleteProductUseCase deleteProduct)
+        public ProductController(IProductService product, ICategoryService category, IMapper mapper, IFileStorage fileStorage,
+            IReplaceProductCategoriesUseCase replaceProductCategories)
         {
             _Product = product;
             _mapper = mapper;
             _category = category;
             _fileStorage = fileStorage;
-            _deleteProduct = deleteProduct;
+            _replaceProductCategories = replaceProductCategories;
         }
 
         public async Task<IActionResult> Index()
@@ -196,7 +197,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 ProductId = ProductId,
                 ProductName=product.ProductName,
-                productImages=await _Product.GetAllImageOfProductById(ProductId)
+                productImages=await _Product.GetProductImagesAsync(ProductId)
             });
         }
         [HttpPost]
@@ -293,7 +294,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 ProductId = ProductId,
                 ProductName = obj.ProductName,
-                Batches = await _Product.GetAllBatchForProduct(ProductId)
+                Batches = await _Product.GetBatchesForProductAsync(ProductId)
             });
         }
         public async Task<IActionResult> AddBatch(int ProductId)
@@ -318,7 +319,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
 
             productBatch.CreateDate = productBatch.CreateDate.ToMiladi().ToString();
-            var result = await _Product.InsertBatchId(_mapper.Map<ProductBatch>(productBatch));
+            var result = await _Product.InsertBatchAsync(_mapper.Map<ProductBatch>(productBatch));
             if (result)
             {
                 TempData[Success] = SuccessMessage;
@@ -352,7 +353,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
 
             batch.CreateDate = batch.CreateDate.ToMiladi().ToString();
-            var result = await _Product.UpdateBatchId(_mapper.Map<ProductBatch>(batch));
+            var result = await _Product.UpdateBatchAsync(_mapper.Map<ProductBatch>(batch));
             if (result)
             {
                 TempData[Success] = SuccessMessage;
@@ -389,7 +390,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> ProductCategory(List<int> CategoryList, int ProductId)
         {
-            var saved = await _category.ReplaceProductCategoriesAsync(ProductId, CategoryList ?? new List<int>());
+            var saved = await _replaceProductCategories.ExecuteAsync(ProductId, CategoryList ?? new List<int>());
             if (saved)
             {
                 TempData["Success"] = "عملیات با موفقیت انجام گردید";
@@ -402,7 +403,7 @@ namespace DrMoradi.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Delete(int ProductId)
         {
-            var deleteResult = await _deleteProduct.ExecuteAsync(ProductId);
+            var deleteResult = await _Product.DeleteProductAsync(ProductId);
             if (deleteResult == null)
                 return NotFound();
             if (deleteResult.Value)

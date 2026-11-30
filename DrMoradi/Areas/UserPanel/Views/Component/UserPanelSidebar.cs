@@ -6,16 +6,16 @@ namespace WebStore.Areas.UserPanel.Views.Component
 {
     public class UserPanelSidebar : ViewComponent
     {
-        private readonly IUser _user;
+        private readonly IUserService _users;
 
-        public UserPanelSidebar(IUser user)
+        public UserPanelSidebar(IUserService users)
         {
-            _user = user;
+            _users = users;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
         {
-            return View("~/Areas/UserPanel/Views/Component/UserPanelSidebar.cshtml", _user.GetUserPanelAsync(User.Identity.Name));
+            return View("~/Areas/UserPanel/Views/Component/UserPanelSidebar.cshtml", await _users.GetUserPanelAsync(User.Identity?.Name));
         }
     }
 }

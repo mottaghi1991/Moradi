@@ -2,7 +2,7 @@ using Domain.Shop;
 
 namespace Application.Shop;
 
-public sealed class CategoryService : ICategory
+public sealed class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _repository;
     public CategoryService(ICategoryRepository repository) => _repository = repository;
@@ -15,13 +15,6 @@ public sealed class CategoryService : ICategory
     public async Task<IEnumerable<ProductCategory>> GetCateoryOfProduct(int ProductId) => await _repository.GetProductCategoriesAsync(ProductId);
     public Task<bool> BulkDeletePC(List<ProductCategory> productCategories) => _repository.DeleteProductCategoriesAsync(productCategories);
     public Task<bool> BulkInsertPC(List<ProductCategory> productCategories) => _repository.InsertProductCategoriesAsync(productCategories);
-    public Task<bool> ReplaceProductCategoriesAsync(int productId, IEnumerable<int> categoryIds)
-    {
-        var replacement = categoryIds.Distinct().Select(categoryId => new ProductCategory
-        {
-            ProductId = productId,
-            CategoryId = categoryId
-        }).ToArray();
-        return _repository.ReplaceProductCategoriesAsync(productId, replacement);
-    }
+    public Task<bool> ReplaceProductCategoriesAsync(int productId, IReadOnlyCollection<ProductCategory> replacement) =>
+        _repository.ReplaceProductCategoriesAsync(productId, replacement);
 }

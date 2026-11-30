@@ -22,9 +22,9 @@ namespace Infrastructure.Delivery
         private readonly HttpClient _client;
         private readonly string _baseUrl = "https://sandbox-api.alopeyk.com/api/v2/";
         private readonly string _token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOjM3MjAyLCJpc3MiOiJodHRwOi8vc2FuZGJveC1wYW5lbC5hbG9wZXlrLmNvbS9nZW5lcmF0ZS10b2tlbi8zNzIwMiIsImlhdCI6MTc1OTkxMzc3MywiZXhwIjo1MzU5OTEzNzczLCJuYmYiOjE3NTk5MTM3NzMsImp0aSI6IndBUU1rWll6ZVN6MjFuZW4ifQ.Gjb5Iwxk90OzkrY-NKyz-z9mzPJ59K8m6CY4XIAaCCM";
-        private readonly IOrder _order;
+        private readonly IOrderService _order;
 
-        public AloPeylServices(HttpClient client, ILogger<AloPeylServices> logger, AloPeykSettings settings, IOrder order)
+        public AloPeylServices(HttpClient client, ILogger<AloPeylServices> logger, AloPeykSettings settings, IOrderService order)
         {
             _client = client;
             _logger = logger;

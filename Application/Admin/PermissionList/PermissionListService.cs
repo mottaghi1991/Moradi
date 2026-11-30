@@ -23,14 +23,14 @@ using Microsoft.AspNetCore.Http;
 
 namespace Application.Admin
 {
-    public class PermissionListService : IPermisionList
+    public class PermissionListService : IPermissionListService
     {
         private readonly IPermissionListRepository _repository;
-        private readonly IRolePermission _rolePermission;
-        private readonly IRole _Role;
-        private readonly IUser _User;
+        private readonly IRolePermissionService _rolePermission;
+        private readonly IRoleService _Role;
+        private readonly IUserService _User;
 
-        public PermissionListService(IPermissionListRepository repository, IRolePermission rolePermission, IRole role, IUser user)
+        public PermissionListService(IPermissionListRepository repository, IRolePermissionService rolePermission, IRoleService role, IUserService user)
         {
             _repository = repository;
 

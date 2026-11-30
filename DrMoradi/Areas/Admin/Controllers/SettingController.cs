@@ -20,16 +20,14 @@ namespace Mandella.Areas.Admin.Controllers
     [Area("Admin")]
     public class SettingController : BaseController
     {
-        private readonly IGetSiteSettingsUseCase _getSiteSettings;
-        private readonly IUpdateSiteSettingsUseCase _updateSiteSettings;
+        private readonly ISiteSettingsService _siteSettings;
         private readonly IMapper _mapper;
         private readonly IOptions<Setting> _Headersetting;
-        private readonly ISeoSetting _seoSetting;
+        private readonly ISeoSettingService _seoSetting;
         private readonly IFileStorage _fileStorage;
-        public SettingController(IGetSiteSettingsUseCase getSiteSettings, IUpdateSiteSettingsUseCase updateSiteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSetting seoSetting, IFileStorage fileStorage)
+        public SettingController(ISiteSettingsService siteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSettingService seoSetting, IFileStorage fileStorage)
         {
-            _getSiteSettings = getSiteSettings;
-            _updateSiteSettings = updateSiteSettings;
+            _siteSettings = siteSettings;
             _mapper = mapper;
             _Headersetting = headersetting;
             _seoSetting = seoSetting;
@@ -37,7 +35,7 @@ namespace Mandella.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Index()
         {
-            var obj = await _getSiteSettings.ExecuteAsync();
+            var obj = await _siteSettings.GetAsync();
 
             return View(_mapper.Map<SettingVm>(obj));
 
@@ -51,7 +49,7 @@ namespace Mandella.Areas.Admin.Controllers
             {
                 return View(setting);
             }
-            var old = await _getSiteSettings.ExecuteAsync();
+            var old = await _siteSettings.GetAsync();
             if(setting.LogoFile!=null)
             {
                 var Logoname = _fileStorage.GetFileName(setting.LogoFile);
@@ -96,7 +94,7 @@ namespace Mandella.Areas.Admin.Controllers
             old.WorkTime = setting.WorkTime;
             old.FooterDescript = setting.FooterDescript;
             old.ShowBlog = setting.ShowBlog;
-           var result = await _updateSiteSettings.ExecuteAsync(old);
+           var result = await _siteSettings.UpdateAsync(old);
             if (result)
                 TempData[Success] = SuccessMessage;
             else

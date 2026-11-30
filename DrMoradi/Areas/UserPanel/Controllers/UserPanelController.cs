@@ -26,19 +26,17 @@ namespace WebStore.Areas.UserPanel.Controllers
     //[AllowAnonymous]
     public class UserPanelController : BaseController
     {
-        private readonly IUser _user;
-        private readonly IComment _Comment;
+        private readonly IUserService _user;
+        private readonly ICommentService _Comment;
         private readonly ILogger<UserPanelController> _logger;
-        private readonly IStartDietPaymentUseCase _startDietPayment;
-        private readonly ICompleteDietPaymentUseCase _completeDietPayment;
+        private readonly IDietPaymentUseCase _dietPayment;
 
-        public UserPanelController(IUser user, ILogger<UserPanelController> logger, IComment comment, IStartDietPaymentUseCase startDietPayment, ICompleteDietPaymentUseCase completeDietPayment)
+        public UserPanelController(IUserService user, ILogger<UserPanelController> logger, ICommentService comment, IDietPaymentUseCase dietPayment)
         {
             _user = user;
             _logger = logger;
             _Comment = comment;
-            _startDietPayment = startDietPayment;
-            _completeDietPayment = completeDietPayment;
+            _dietPayment = dietPayment;
         }
 
         [Route("/UserPanel")]
@@ -91,7 +89,7 @@ namespace WebStore.Areas.UserPanel.Controllers
         public async Task<IActionResult> StartPayment(int UserDietId)
         {
             _logger.LogInformation("Starting diet payment. UserDietId={UserDietId}, UserId={UserId}", UserDietId, User.GetUserId());
-            var result = await _startDietPayment.StartAsync(UserDietId, User.GetUserId());
+            var result = await _dietPayment.StartAsync(UserDietId, User.GetUserId());
             switch (result.Outcome)
             {
                 case DietPaymentStartOutcome.NotFoundOrNotOwned:
@@ -116,7 +114,7 @@ namespace WebStore.Areas.UserPanel.Controllers
                 string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
                 referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
 
-            var result = await _startDietPayment.CreatePaymentAsync(UserDietId, User.GetUserId(), User.Identity?.Name, referrer);
+            var result = await _dietPayment.CreatePaymentAsync(UserDietId, User.GetUserId(), User.Identity?.Name, referrer);
             switch (result.Outcome)
             {
                 case DietPaymentStartOutcome.NotFoundOrNotOwned:
@@ -146,7 +144,7 @@ namespace WebStore.Areas.UserPanel.Controllers
             _logger.LogInformation("Payment gateway callback. Authority={Authority}, Status={Status}, UserId={UserId}", Authority, Status, User.GetUserId());
             if (Status == "OK")
             {
-                var result = await _completeDietPayment.ExecuteAsync(Authority);
+                var result = await _dietPayment.ExecuteAsync(Authority);
                 if (result.UserDiet == null)
                 {
                     _logger.LogError("No diet order found for payment authority {Authority}", Authority);

@@ -13,10 +13,10 @@ namespace PersonalSite.Areas.Admin.Controllers
     [Area("Admin")]
     public class UserController : Controller
     {
-        private readonly Application.Users.IUser _user;
-        private readonly IRole _role;
+        private readonly Application.Users.IUserService _user;
+        private readonly IRoleService _role;
 
-        public UserController(Application.Users.IUser user, IRole role)
+        public UserController(Application.Users.IUserService user, IRoleService role)
         {
             _user = user;
             _role = role;

@@ -25,20 +25,17 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     [Authorize]
     public class ShopController : BaseController
     {
-        private readonly ICart _cart;
-        private readonly IOrder _order;
-        private readonly IAddress _address;
-        private readonly IProvince _province;
+        private readonly ICartService _cart;
+        private readonly IOrderService _order;
+        private readonly IAddressService _address;
+        private readonly IProvinceService _province;
         private readonly ILogger<ShopController> _logger;
         private readonly IGetDeliveryPriceUseCase _getDeliveryPrice;
-        private readonly IDiscount _discount;
-        private readonly ICreateShopOrderUseCase _createShopOrder;
-        private readonly IStartShopPaymentUseCase _startShopPayment;
-        private readonly ICompleteShopPaymentUseCase _completeShopPayment;
-        private readonly IGetFinalInvoiceQuery _getFinalInvoice;
-        private readonly IGetUserAddressesPageQuery _userAddressesPage;
+        private readonly IDiscountService _discount;
+        private readonly IShopCheckoutUseCase _shopCheckout;
+        private readonly IShopPaymentUseCase _shopPayment;
 
-        public ShopController(ICart cart, IAddress address, IProvince province, ILogger<ShopController> logger, IOrder order, IGetDeliveryPriceUseCase getDeliveryPrice, IDiscount discount, ICreateShopOrderUseCase createShopOrder, IStartShopPaymentUseCase startShopPayment, ICompleteShopPaymentUseCase completeShopPayment, IGetFinalInvoiceQuery getFinalInvoice, IGetUserAddressesPageQuery userAddressesPage)
+        public ShopController(ICartService cart, IAddressService address, IProvinceService province, ILogger<ShopController> logger, IOrderService order, IGetDeliveryPriceUseCase getDeliveryPrice, IDiscountService discount, IShopCheckoutUseCase shopCheckout, IShopPaymentUseCase shopPayment)
         {
             _cart = cart;
             _address = address;
@@ -47,11 +44,8 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             _order = order;
             _getDeliveryPrice = getDeliveryPrice;
             _discount = discount;
-            _createShopOrder = createShopOrder;
-            _startShopPayment = startShopPayment;
-            _completeShopPayment = completeShopPayment;
-            _getFinalInvoice = getFinalInvoice;
-            _userAddressesPage = userAddressesPage;
+            _shopCheckout = shopCheckout;
+            _shopPayment = shopPayment;
         }
         public async Task<IActionResult> Index()
         {
@@ -76,7 +70,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> UserAddress()
         {
-            var page = await _userAddressesPage.ExecuteAsync(User.GetUserId());
+            var page = await _address.GetUserAddressesPageAsync(User.GetUserId());
             ViewBag.Province = new SelectList(page.Provinces, "Id", "Title");
             GetAddressOfUserVM add = new GetAddressOfUserVM()
             {
@@ -167,7 +161,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpPost]
         public async Task<IActionResult> FinalFaktorAlopeyk(int addressId, int price)
         {
-            var invoice = await _getFinalInvoice.Execute(User.GetUserId(), addressId, price);
+            var invoice = await _shopCheckout.GetFinalInvoiceAsync(User.GetUserId(), addressId, price);
             if (invoice == null)
                 return NotFound();
             return View(invoice);
@@ -175,7 +169,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> FinalFaktor(int AddressId)
         {
-            var invoice = await _getFinalInvoice.Execute(User.GetUserId(), AddressId);
+            var invoice = await _shopCheckout.GetFinalInvoiceAsync(User.GetUserId(), AddressId);
             if (invoice == null)
                 return NotFound();
             return View(invoice);
@@ -183,7 +177,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> AddtoOrder(int AddressId,int sendprice,string? code)
         {
-            var result = await _createShopOrder.Execute(User.GetUserId(), AddressId, sendprice, code);
+            var result = await _shopCheckout.CreateOrderAsync(User.GetUserId(), AddressId, sendprice, code);
             if (result.InvalidAddressOrPrice)
                 return NotFound();
             if (result.Order != null)
@@ -229,7 +223,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
                 referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
 
-            var first = await _startShopPayment.Execute(orderId, User.Identity?.Name, referrer);
+            var first = await _shopPayment.StartAsync(orderId, User.Identity?.Name, referrer);
             if (first == null)
             {
                 _logger.LogError("Order {OrderId} was not found. UserId={UserId}", orderId, User.GetUserId());
@@ -259,7 +253,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
             if (Status == "OK")
             {
-                var result = await _completeShopPayment.Execute(Authority);
+                var result = await _shopPayment.CompleteAsync(Authority);
                 if (result.Order == null)
                 {
                     _logger.LogError("No order found for payment authority {Authority}", Authority);

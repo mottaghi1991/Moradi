@@ -12,10 +12,12 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     [Authorize]
     public class UserShopController : BaseController
     {
-        private readonly ICartUseCase _cartUseCase;
-        public UserShopController(ICartUseCase cartUseCase)
+        private readonly ICartItemService _cartItems;
+        private readonly ICartService _cart;
+        public UserShopController(ICartService cart, ICartItemService cartItems)
         {
-            _cartUseCase = cartUseCase;
+            _cart = cart;
+            _cartItems = cartItems;
         }
 
         [HttpPost]
@@ -26,7 +28,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
             try
             {
-                var result = await _cartUseCase.AddAsync(User.GetUserId(), model.ProductId, model.Quantity);
+                var result = await _cart.AddCartItemAsync(User.GetUserId(), model.ProductId, model.Quantity);
                 return result.Outcome switch
                 {
                     CartAddOutcome.InvalidProduct or CartAddOutcome.OutOfStock => BadRequest("این محصول در حال حاضر موجود نیست."),
@@ -46,7 +48,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             if (guestCart == null || guestCart.Count == 0)
                 return BadRequest(new { success = false, message = "سبد مهمان خالی است" });
 
-            await _cartUseCase.MergeGuestCartAsync(User.GetUserId(), guestCart);
+            await _cart.MergeGuestCartAsync(User.GetUserId(), guestCart);
             return Ok(new { success = true, message = "سبد مهمان با موفقیت منتقل شد" });
         }
         [HttpPost()]
@@ -55,11 +57,11 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             try
             {
                 var userId = User.GetUserId();
-                var removed = await _cartUseCase.RemoveAsync(userId, productId);
+                var removed = await _cartItems.RemoveFromCartAsync(userId, productId);
                 if (!removed)
                     return BadRequest(new { message = "محصول پیدا نشد یا حذف انجام نشد." });
 
-                return Ok(await _cartUseCase.GetDisplayItemsAsync(userId, useActiveBatchPrice: false));
+                return Ok(await _cart.GetDisplayItemsAsync(userId, useActiveBatchPrice: false));
             }
             catch (Exception ex)
             {
@@ -71,7 +73,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         {
             try
             {
-                return Ok(await _cartUseCase.GetDisplayItemsAsync(User.GetUserId(), useActiveBatchPrice: true));
+                return Ok(await _cart.GetDisplayItemsAsync(User.GetUserId(), useActiveBatchPrice: true));
             }
             catch (Exception ex)
             {
@@ -84,7 +86,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             if (model == null || model.ProductId <= 0 || model.Quantity <= 0)
                 return Json(new { success = false, message = "درخواست نامعتبر است." });
 
-            var result = await _cartUseCase.UpdateQuantityAsync(User.GetUserId(), model.ProductId, model.Quantity);
+            var result = await _cart.UpdateQuantityAsync(User.GetUserId(), model.ProductId, model.Quantity);
             return result switch
             {
                 CartQuantityOutcome.CartNotFound => Json(new { success = false, message = "سبد خرید فعال یافت نشد." }),

@@ -8,9 +8,9 @@ namespace DrMoradi.Views.Shared.component.Slider
 {
     public class CategoryComponent : ViewComponent
     {
-        private readonly ICategory _category;
+        private readonly ICategoryService _category;
 
-        public CategoryComponent(ICategory category)
+        public CategoryComponent(ICategoryService category)
         {
             _category = category;
         }

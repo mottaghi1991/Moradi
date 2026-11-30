@@ -13,9 +13,9 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(AreaName.Admin)]
     public class PostPriceController : BaseController
     {
-        private readonly IProvince _province;
+        private readonly IProvinceService _province;
 
-        public PostPriceController(IProvince province)
+        public PostPriceController(IProvinceService province)
         {
             _province = province;
         }

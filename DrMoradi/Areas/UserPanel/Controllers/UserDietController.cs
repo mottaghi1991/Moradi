@@ -17,20 +17,15 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     public class UserDietController : BaseController
     {
         private readonly IDietProfileService _profileService;
-        private readonly IGetDietProfilePageQuery _dietProfilePage;
-        private readonly IGetDietRecipientSelectionPageQuery _dietRecipientSelectionPage;
-        private readonly IGetDietEntryFormUseCase _dietEntryForm;
-        private readonly IDietFormQuery _dietFormQuery;
-        private readonly IShowLastDietQuery _showLastDietQuery;
-        private readonly IConfirmExpiredDietUseCase _confirmExpiredDiet;
-        private readonly ISubmitDietAnswersUseCase _submitDietAnswers;
-        private readonly IChooseDietRecipientUseCase _chooseDietRecipient;
-        private readonly IGetUserDietOverviewQuery _dietOverview;
-        private readonly IUserDiet _userDiet;
-        private readonly ISendDiet _sendDiet;
+        private readonly DietProfileUseCase _dietProfilePage;
+        private readonly IDietIntakeUseCase _dietIntake;
+        private readonly IDietPaymentUseCase _dietPayment;
+        private readonly IDietManagementUseCase _dietManagement;
+        private readonly IUserDietService _userDiet;
+        private readonly ISendDietService _sendDiet;
         private readonly IFileListService _fileList;
         private readonly ILogger<UserDietController> _logger;
-        public UserDietController(IUserDiet userDiet, ISendDiet sendDiet, IFileListService fileList, ILogger<UserDietController> logger, IDietProfileService profileService, IGetDietProfilePageQuery dietProfilePage, IGetDietRecipientSelectionPageQuery dietRecipientSelectionPage, IGetDietEntryFormUseCase dietEntryForm, IDietFormQuery dietFormQuery, IShowLastDietQuery showLastDietQuery, IConfirmExpiredDietUseCase confirmExpiredDiet, ISubmitDietAnswersUseCase submitDietAnswers, IChooseDietRecipientUseCase chooseDietRecipient, IGetUserDietOverviewQuery dietOverview)
+        public UserDietController(IUserDietService userDiet, ISendDietService sendDiet, IFileListService fileList, ILogger<UserDietController> logger, IDietProfileService profileService, DietProfileUseCase dietProfilePage, IDietIntakeUseCase dietIntake, IDietPaymentUseCase dietPayment, IDietManagementUseCase dietManagement)
         {
             _userDiet = userDiet;
             _sendDiet = sendDiet;
@@ -38,20 +33,15 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             _logger = logger;
             _profileService = profileService;
             _dietProfilePage = dietProfilePage;
-            _dietRecipientSelectionPage = dietRecipientSelectionPage;
-            _dietEntryForm = dietEntryForm;
-            _dietFormQuery = dietFormQuery;
-            _showLastDietQuery = showLastDietQuery;
-            _confirmExpiredDiet = confirmExpiredDiet;
-            _submitDietAnswers = submitDietAnswers;
-            _chooseDietRecipient = chooseDietRecipient;
-            _dietOverview = dietOverview;
+            _dietIntake = dietIntake;
+            _dietPayment = dietPayment;
+            _dietManagement = dietManagement;
         }
         public async Task<IActionResult> MyDiet()
         {
 
             var userId = User.GetUserId();
-            var overview = await _dietOverview.Execute(userId, HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
+            var overview = await _dietManagement.Execute(userId, HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
             if (overview == null)
                 return Unauthorized();
 
@@ -73,7 +63,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
                 return BadRequest("شناسه رژیم نامعتبر است.");
             }
-            var resolution = await _chooseDietRecipient.ResolveAsync(
+            var resolution = await _dietIntake.ResolveAsync(
                 User.GetUserId(), DietId, ParentId, ProfileId,
                 HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
             var diet = resolution.Diet;
@@ -94,7 +84,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 recipientName = resolution.Profile?.FullName;
                 if (!profileId.HasValue)
                 {
-                    recipientName = await _dietFormQuery.GetLegacyRecipientNameAsync(parent.UserId, parent.Id);
+                    recipientName = await _dietIntake.GetLegacyRecipientNameAsync(parent.UserId, parent.Id);
                 }
             }
             else
@@ -108,7 +98,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     HttpContext.Session.SetInt32(DietProfileSession.ActiveProfileId, activeProfile.Id);
             }
 
-            var existingOrders = await _showLastDietQuery.GetOrdersAsync(
+            var existingOrders = await _dietPayment.GetOrdersAsync(
                 User.GetUserId(), DietId, profileId, recipientName);
             if (existingOrders.Count == 0)
                 return RedirectToAction("Index", new { DietId, ParentId, ProfileId = profileId });
@@ -119,7 +109,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> ReviewExpiredDiet(int userDietId)
         {
-            var review = await _confirmExpiredDiet.ReviewAsync(User.GetUserId(), userDietId);
+            var review = await _dietPayment.ReviewAsync(User.GetUserId(), userDietId);
             if (review.Outcome == ConfirmExpiredDietOutcome.NotFoundOrNotOwned)
                 return NotFound();
             if (review.Outcome == ConfirmExpiredDietOutcome.NoLongerFillForm)
@@ -135,7 +125,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         public async Task<IActionResult> ConfirmExpiredDiet(int userDietId)
         {
             var userId = User.GetUserId();
-            var result = await _confirmExpiredDiet.ExecuteAsync(userId, userDietId);
+            var result = await _dietPayment.ExecuteAsync(userId, userDietId);
 
             switch (result.Outcome)
             {
@@ -165,7 +155,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [HttpGet]
         public async Task<IActionResult> ChooseRecipient(int DietId, int ParentId = 0)
         {
-            var result = await _dietRecipientSelectionPage.ExecuteAsync(
+            var result = await _dietIntake.ExecuteAsync(
                 User.GetUserId(), DietId, ParentId,
                 HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
 
@@ -185,7 +175,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChooseRecipient(int DietId, int ProfileId, int ParentId = 0)
         {
-            var validation = await _chooseDietRecipient.ValidateAsync(User.GetUserId(), DietId, ProfileId, ParentId);
+            var validation = await _dietIntake.ValidateAsync(User.GetUserId(), DietId, ProfileId, ParentId);
             if (validation == ChooseDietRecipientOutcome.DietNotFound)
                 return NotFound();
             if (validation != ChooseDietRecipientOutcome.Valid)
@@ -210,7 +200,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 return BadRequest("شناسه رژیم نامعتبر است.");
             }
         
-            var resolution = await _chooseDietRecipient.ResolveAsync(
+            var resolution = await _dietIntake.ResolveAsync(
                 User.GetUserId(), DietId, ParentId, ProfileId,
                 HttpContext.Session.GetInt32(DietProfileSession.ActiveProfileId));
             var diet = resolution.Diet;
@@ -245,7 +235,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
             var approvedOrderIdText = TempData.Peek("DietReviewRefillOrderId")?.ToString();
             var hasApprovedExpiredOrderId = int.TryParse(approvedOrderIdText, out var approvedExpiredOrderId);
-            var entryForm = await _dietEntryForm.ExecuteAsync(
+            var entryForm = await _dietIntake.ExecuteAsync(
                 User.GetUserId(), DietId, diet.Name, ParentId, profileId, profileName, profileRelationship,
                 hasApprovedExpiredOrderId ? approvedExpiredOrderId : null);
             var entryDecision = entryForm.Decision;
@@ -281,7 +271,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             _logger.LogInformation("Submitting diet answers for UserId={UserId}, DietId={DietId}", userId, vm.DietId);
             try
             {
-                var uploadValidation = _submitDietAnswers.ValidateUploads(vm);
+                var uploadValidation = _dietIntake.ValidateUploads(vm);
 
                 if (uploadValidation == DietAnswerUploadValidation.TooLarge)
                 {
@@ -295,7 +285,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     return View("Index", await make(vm, vm.parentId.GetValueOrDefault(), vm.ProfileId));
                 }
 
-                var preparation = await _submitDietAnswers.PrepareAsync(vm, userId);
+                var preparation = await _dietIntake.PrepareAsync(vm, userId);
                 if (preparation.Outcome == SubmitDietAnswersOutcome.ParentOrderNotFoundOrNotAllowed)
                     return NotFound();
                 if (preparation.Outcome == SubmitDietAnswersOutcome.ProfileNotFoundOrNotOwned)
@@ -318,7 +308,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     return View("Index", await make(vm, vm.parentId.GetValueOrDefault(), vm.ProfileId));
                 }
 
-                var submission = await _submitDietAnswers.ExecuteAsync(vm, userId, preparation.RecipientName);
+                var submission = await _dietIntake.ExecuteAsync(vm, userId, preparation.RecipientName);
                 if (submission.Outcome == SubmitDietAnswersOutcome.Failed || submission.UserDiet == null)
                 {
                     _logger.LogError("Diet answer submission failed for UserId={UserId}, DietId={DietId}", userId, vm.DietId);
@@ -363,7 +353,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
         }
         private async Task<ShowQuestionToUserVM> make(ShowQuestionToUserVM vm, int ParentId, int? profileId = null)
         {
-            return await _dietFormQuery.BuildAsync(User.GetUserId(), vm.DietId, vm.DietName, ParentId,
+            return await _dietIntake.BuildAsync(User.GetUserId(), vm.DietId, vm.DietName, ParentId,
                 profileId, vm.ProfileName, vm.ProfileRelationship);
         }
 
@@ -378,7 +368,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                     return selected;
             }
 
-            var profilePage = await _dietProfilePage.Execute(userId);
+            var profilePage = await _dietProfilePage.GetPageAsync(userId);
             if (profilePage == null)
                 return null;
 
@@ -390,3 +380,4 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     }
 
 }
+

@@ -21,18 +21,17 @@ namespace DrMoradi.Areas.Admin.Controllers
     [Area(areaName: AreaName.Admin)]
     public class DietOrderController : BaseController
     {
-        private readonly IUserDiet _userDiet;
-        private readonly IQuestion _question;
-        private readonly IUserAnswer _userAnswer;
-        private readonly ISendDiet _sendDiet;
+        private readonly IUserDietService _userDiet;
+        private readonly IQuestionService _question;
+        private readonly IUserAnswerService _userAnswer;
+        private readonly ISendDietService _sendDiet;
         private readonly IFileListService _fileList;
         private readonly ILogger<DietOrderController> _logger;
         private readonly ILogger _auditLogger;
-        private readonly ISendDietToUserUseCase _sendDietToUser;
-        private readonly IUser _user;
-        private readonly IAdminUserFormQuery _adminUserFormQuery;
+        private readonly IUserService _user;
+        private readonly IDietManagementUseCase _dietManagement;
         private readonly IFileStorage _fileStorage;
-        public DietOrderController(IUserDiet userDiet, IQuestion question, IUserAnswer userAnswer, ISendDiet sendDiet, IFileListService fileList, ILogger<DietOrderController> logger, ILoggerFactory loggerFactory, IUser user, IAdminUserFormQuery adminUserFormQuery, ISendDietToUserUseCase sendDietToUser, IFileStorage fileStorage)
+        public DietOrderController(IUserDietService userDiet, IQuestionService question, IUserAnswerService userAnswer, ISendDietService sendDiet, IFileListService fileList, ILogger<DietOrderController> logger, ILoggerFactory loggerFactory, IUserService user, IDietManagementUseCase dietManagement, IFileStorage fileStorage)
         {
             _userDiet = userDiet;
             _question = question;
@@ -41,9 +40,8 @@ namespace DrMoradi.Areas.Admin.Controllers
             _fileList = fileList;
             _logger = logger;
             _auditLogger = loggerFactory.CreateLogger("SecurityAudit.UserDataAccess");
-            _sendDietToUser = sendDietToUser;
             _user = user;
-            _adminUserFormQuery = adminUserFormQuery;
+            _dietManagement = dietManagement;
             _fileStorage = fileStorage;
         }
 
@@ -86,7 +84,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             _auditLogger.LogInformation(EventIdList.Read,
                 "Admin {AdminUserId} viewed diet form for user {TargetUserId}; UserDietId={UserDietId}",
                 User.GetUserId(), order.UserId, UserDietId);
-            var obj = await _adminUserFormQuery.BuildAsync(order);
+            var obj = await _dietManagement.BuildAsync(order);
 
             _logger.LogInformation(EventIdList.Read, "فرم کاربر {UserId} برای رژیم {UserDietId} آماده نمایش است", order.UserId, UserDietId);
             return View(obj);
@@ -147,7 +145,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             }
             try
             {
-                var result = await _sendDietToUser.Execute(sendDiet);
+                var result = await _sendDiet.SendToUserAsync(sendDiet);
                 if (result.Outcome == SendDietToUserOutcome.Sent)
                 {
                     _logger.LogInformation(EventIdList.UpdateId, "رژیم برای کاربر ارسال شد. UserDietId={UserDietId}", sendDiet.UserDietId);

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Sms;
 
-public sealed class UserOtpService : IUserOtp
+public sealed class UserOtpService : IUserOtpService
 {
     private readonly IUserOtpRepository _repository;
     private readonly IMemoryCache _cache;

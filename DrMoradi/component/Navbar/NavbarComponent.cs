@@ -6,9 +6,9 @@ namespace DrMoradi.Views.Shared.component.Diet
 {
     public class NavbarComponent:ViewComponent
     {
-        private readonly IDiet _diet;
+        private readonly IDietService _diet;
 
-        public NavbarComponent(IDiet diet)
+        public NavbarComponent(IDietService diet)
         {
             _diet = diet;
         }

@@ -2,7 +2,7 @@ using Domain.Dr;
 
 namespace Application.Dr;
 
-public sealed class DietService : IDiet
+public sealed class DietService : IDietService
 {
     private readonly IDietRepository _repository;
     public DietService(IDietRepository repository) => _repository = repository;
