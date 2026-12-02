@@ -14,4 +14,6 @@ public sealed class AdminReportsService : IAdminReportsService
 
     public Task<AdminStagePeopleSummary> GetStagePeopleSummaryAsync()
         => _repository.GetStagePeopleSummaryAsync();
+    public Task<RecipientAnalytics> GetRecipientAnalyticsAsync(StageFilter filter, DateTime? from, DateTime? to)
+        => _repository.GetRecipientAnalyticsAsync(filter, from, to);
 }

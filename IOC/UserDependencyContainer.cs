@@ -181,7 +181,7 @@ namespace IOC
 
 
             #region Payment
-            Services.AddScoped<IPayment, PaymentServices>();
+            Services.AddHttpClient<IPayment, PaymentServices>();
 
             #endregion
 

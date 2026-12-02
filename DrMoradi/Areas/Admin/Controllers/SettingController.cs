@@ -94,6 +94,10 @@ namespace Mandella.Areas.Admin.Controllers
             old.WorkTime = setting.WorkTime;
             old.FooterDescript = setting.FooterDescript;
             old.ShowBlog = setting.ShowBlog;
+            // Only providers with a registered and configured adapter can be activated.
+            old.ActivePaymentGateway = setting.ActivePaymentGateway == "Zarinpal"
+                ? "Zarinpal"
+                : old.ActivePaymentGateway;
            var result = await _siteSettings.UpdateAsync(old);
             if (result)
                 TempData[Success] = SuccessMessage;

@@ -59,6 +59,10 @@ namespace Application.Legacy.Dto.ViewModel.Admin.SettingDto
         public string IconThirdLink { get; set; }
         [DisplayName("نمایش مقاله")]
         public bool ShowBlog { get; set; }
+        [DisplayName("درگاه پرداخت فعال")]
+        [Required]
+        [MaxLength(50)]
+        public string ActivePaymentGateway { get; set; } = "Zarinpal";
 
     }
 }

@@ -108,6 +108,12 @@ namespace Infrastructure.Dr
                     Mobile = row.User != null ? row.User.UserName : string.Empty,
                     UserId = row.User != null ? row.User.ItUserId : row.Order.UserId,
                     ProfileId = row.Order.ProfileId,
+                    PaymentGateway = _context.PaymentTransactions
+                        .Where(transaction => transaction.OrderType == Domain.Payment.PaymentOrderType.Diet &&
+                            transaction.OrderId == row.Order.Id)
+                        .OrderByDescending(transaction => transaction.CreatedAtUtc)
+                        .Select(transaction => transaction.Gateway)
+                        .FirstOrDefault() ?? (row.Order.PaymentAuthority != null ? "Zarinpal" : null),
                     UserDiteName = row.Profile != null
                         ? row.Profile.FullName
                         : _context.userAnswers.Where(answer => answer.UserDietId == row.Order.Id && answer.QuestionId == 1)

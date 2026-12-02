@@ -29,8 +29,10 @@
 .admin-shell .admin-user-panel { background: #1c493f; color: #ebf5ed; border-color: #396053; }
 .admin-menu-caption { padding: 1rem 1.6rem .25rem; color: #b2cbbf; font-size: .75rem; }
 .admin-shell :is(.admin-nav-parent,.admin-nav-link) { color: #e8f2eb; }
-.admin-shell .admin-nav-parent::before { content: ''; width: .48rem; height: .48rem; border: 1px solid #a5cfb4; border-radius: 2px; }
-.admin-shell .admin-nav-chevron { filter: brightness(0) invert(1); }
+.admin-shell .admin-nav-icon { flex: 0 0 22px; color: #b5e6c7; }
+.admin-shell .admin-nav-child-icon { flex: 0 0 18px; color: #a5cfb4; }
+.admin-shell .admin-nav-link:is(.active,:hover) .admin-nav-child-icon { color: currentColor; }
+.admin-shell .admin-nav-chevron { color: #e8f2eb; }
 .admin-shell .admin-nav-children { border-color: #42695b; }
 .admin-shell :is(.admin-nav-parent,.admin-nav-link):hover,
 .admin-shell .admin-nav-parent[aria-expanded=true] { color: white; background: #28584b; }

@@ -371,6 +371,7 @@ namespace Application.Dr
                     QuestionId = question.Id,
                     QuestionText = question.Name,
                     FieldType = question.FieldType,
+                    Concept = question.Concept,
                     Order = question.Order,
                     IsRequired = question.IsRequired,
                     DietId = dietId,
@@ -459,6 +460,7 @@ namespace Application.Dr
                     DietId = form.DietId,
                     Answer = recipientName ?? string.Empty,
                     QuestionId = 1,
+                    Concept = QuestionConcept.FullName,
                     IsRequired = true
                 });
             }

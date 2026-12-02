@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Reports;
 
-public sealed class AdminReportsRepository : IAdminReportsRepository
+public sealed partial class AdminReportsRepository : IAdminReportsRepository
 {
     private const string SelfRelationship = "\u062E\u0648\u062F\u0645";
     private static readonly int[] MaritalStatusQuestionIds = [9, 43, 67, 91];

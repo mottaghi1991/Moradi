@@ -126,7 +126,7 @@ namespace WebStore.Areas.UserPanel.Controllers
                     return RedirectToAction("ReviewExpiredDiet", "UserDiet", new { userDietId = UserDietId });
                 case DietPaymentStartOutcome.Started when result.Payment?.data != null:
                     _logger.LogInformation("Initial diet payment request succeeded. Authority={Authority}, UserDietId={UserDietId}, UserId={UserId}", result.Payment.data.authority, UserDietId, User.GetUserId());
-                    return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + result.Payment.data.authority });
+                    return Redirect(result.Payment.data.payment_url ?? "https://www.zarinpal.com/pg/StartPay/" + result.Payment.data.authority);
                 default:
                     _logger.LogError("Initial diet payment request failed. UserDietId={UserDietId}, UserId={UserId}", UserDietId, User.GetUserId());
                     TempData[Error] = "صفحه پرداخت با مشکل مواجه گردیده است";

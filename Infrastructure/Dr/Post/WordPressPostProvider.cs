@@ -2,25 +2,87 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Application.Dr;
 using Application.Legacy.Dto.ViewModel.WP;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Infrastructure.Dr;
 
 public sealed class WordPressPostProvider : IWordPressPostProvider
 {
     private readonly HttpClient _client;
-    public WordPressPostProvider(HttpClient client) => _client = client;
+    private readonly IMemoryCache _cache;
+
+    public WordPressPostProvider(HttpClient client, IMemoryCache cache)
+    {
+        _client = client;
+        _cache = cache;
+    }
 
     public async Task<List<WordPressPost>> GetTopAsync(int count)
     {
+        var cacheKey = $"wordpress-top-posts-{count}";
+        var staleCacheKey = $"{cacheKey}-stale";
+        var failedCacheKey = $"{cacheKey}-failed";
+        if (_cache.TryGetValue(cacheKey, out List<WordPressPost>? cachedPosts))
+            return cachedPosts ?? new List<WordPressPost>();
+        if (_cache.TryGetValue(failedCacheKey, out _))
+            return _cache.Get<List<WordPressPost>>(staleCacheKey) ?? new List<WordPressPost>();
+
         _client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
         _client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        var json = await _client.GetStringAsync($"https://drmoradi-diet.com/blogs/wp-json/wp/v2/posts?per_page={count}");
-        var posts = JsonSerializer.Deserialize<List<WordPressPost>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-        foreach (var post in posts)
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        string json;
+        try
         {
-            post.Image = post.FeaturedMedia > 0 ? await GetImageAsync(post.FeaturedMedia) ?? "/img/no-image.jpg" : "/img/no-image.jpg";
+            json = await _client.GetStringAsync(
+                $"https://drmoradi-diet.com/blogs/wp-json/wp/v2/posts?per_page={count}&_embed=wp:featuredmedia",
+                timeout.Token);
         }
+        catch (HttpRequestException)
+        {
+            return GetStalePosts(staleCacheKey, failedCacheKey);
+        }
+        catch (OperationCanceledException)
+        {
+            return GetStalePosts(staleCacheKey, failedCacheKey);
+        }
+
+        List<WordPressPost> posts;
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(json);
+            posts = JsonSerializer.Deserialize<List<WordPressPost>>(
+                json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+        }
+        catch (JsonException)
+        {
+            return GetStalePosts(staleCacheKey, failedCacheKey);
+        }
+
+        using (document)
+        {
+            var index = 0;
+            foreach (var item in document.RootElement.EnumerateArray())
+            {
+                var post = posts[index++];
+                post.Image = "/Img/404.png";
+                if (item.TryGetProperty("_embedded", out var embedded) &&
+                    embedded.TryGetProperty("wp:featuredmedia", out var media) &&
+                    media.ValueKind == JsonValueKind.Array && media.GetArrayLength() > 0 &&
+                    media[0].TryGetProperty("source_url", out var source))
+                    post.Image = source.GetString() ?? post.Image;
+            }
+        }
+        _cache.Set(cacheKey, posts, TimeSpan.FromMinutes(10));
+        _cache.Set(staleCacheKey, posts, TimeSpan.FromDays(1));
         return posts;
+    }
+
+    private List<WordPressPost> GetStalePosts(string staleCacheKey, string failedCacheKey)
+    {
+        _cache.Set(failedCacheKey, true, TimeSpan.FromSeconds(30));
+        return _cache.Get<List<WordPressPost>>(staleCacheKey) ?? new List<WordPressPost>();
     }
 
     private async Task<string?> GetImageAsync(int mediaId)

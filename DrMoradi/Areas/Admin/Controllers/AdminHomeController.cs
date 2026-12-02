@@ -37,9 +37,9 @@ namespace PersonalSite.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Stages()
+        public async Task<IActionResult> Stages(string? from, string? to, int? gender, int? dietId)
         {
-            return View(await _reports.GetStagesAsync());
+            return View(await _reports.GetRecipientAnalyticsAsync(new StageFilter(from, to, gender, dietId)));
         }
 
         [HttpGet]

@@ -63,6 +63,7 @@
                         <th>تاریخ ثبت درخواست</th>
                         <th>تاریخ پرداخت</th>
                         <th>مبلغ (تومان)</th>
+                        <th>درگاه پرداخت</th>
                         <th>نوع فرم</th>
                         <th>وضعیت</th>
                         <th class="text-nowrap">عملیات</th>
@@ -71,7 +72,7 @@
                 <tbody>
                     @if (!Model.bjects.Any())
                     {
-                        <tr><td colspan="9" class="text-center text-muted py-5">سفارشی با این مشخصات پیدا نشد.</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted py-5">سفارشی با این مشخصات پیدا نشد.</td></tr>
                     }
                     @foreach (var item in Model.bjects)
                     {
@@ -99,6 +100,20 @@
                             <td class="text-nowrap">@(item.CreateAt?.ToPersianLong() ?? "—")</td>
                             <td class="text-nowrap">@(item.PaymentDate?.ToPersianLong() ?? "پرداخت نشده")</td>
                             <td class="text-nowrap">@item.Price.ToString("N0")</td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(item.PaymentGateway))
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else if (item.PaymentGateway == "Zarinpal")
+                                {
+                                    <span class="badge text-bg-info">زرین‌پال</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-info">@item.PaymentGateway</span>
+                                }
+                            </td>
                             <td><span class="badge text-bg-light">@(item.ParentId == 0 ? "اولیه" : "ثانویه")</span></td>
                             <td>
                                 @if (item.status == Domain.UserDietstatus.FillForm) { <span class="badge text-bg-warning">در انتظار پرداخت</span> }

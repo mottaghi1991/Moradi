@@ -7,11 +7,13 @@ using IOC;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
 using PersonalSite.MiddleWare;
 using Serilog;
 using System.Reflection;
+using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
@@ -49,6 +51,17 @@ builder.Services.AddDbContext<MyContext>(options =>
 
 
 builder.Services.AddHttpClient();
+
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
 
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(
@@ -212,6 +225,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseSession();
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 app.Use(async (context, next) =>
 {
     context.Response.Headers["Referrer-Policy"] =
@@ -220,7 +234,19 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path;
+        var maxAge = path.StartsWithSegments("/FileUpload", StringComparison.OrdinalIgnoreCase)
+            ? TimeSpan.FromHours(1)
+            : TimeSpan.FromDays(1);
+
+        context.Context.Response.Headers.CacheControl =
+            $"public,max-age={(int)maxAge.TotalSeconds},must-revalidate";
+    }
+});
 app.UseWebOptimizer();
 app.UseRouting();
 

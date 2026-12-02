@@ -58,6 +58,7 @@ public sealed class DietUseCase
                 QuestionId = question.Id,
                 QuestionText = question.Name,
                 FieldType = question.FieldType,
+                Concept = question.Concept,
                 Order = question.Order,
                 IsRequired = question.IsRequired,
                 DietId = diet.Id,

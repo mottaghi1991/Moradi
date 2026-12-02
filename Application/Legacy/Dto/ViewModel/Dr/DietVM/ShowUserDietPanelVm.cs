@@ -36,6 +36,7 @@ namespace Application.Legacy.Dto.ViewModel.Dr.DietVM
         public int UserId { get; set; }
         public int? ProfileId { get; set; }
         public string? Relationship { get; set; }
+        public string? PaymentGateway { get; set; }
 
     }
 }

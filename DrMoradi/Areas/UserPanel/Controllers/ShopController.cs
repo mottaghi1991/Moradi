@@ -234,7 +234,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             if (first.data != null)
             {
                 _logger.LogInformation("Initial payment request succeeded. Authority={Authority}, OrderId={OrderId}, UserId={UserId}", first.data.authority, orderId, User.GetUserId());
-                return RedirectToAction("SendTOBank", new { Url = "https://www.zarinpal.com/pg/StartPay/" + first.data.authority });
+                return Redirect(first.data.payment_url ?? "https://www.zarinpal.com/pg/StartPay/" + first.data.authority);
             }
 
             _logger.LogError("Initial payment request failed. OrderId={OrderId}, UserId={UserId}", orderId, User.GetUserId());

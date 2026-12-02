@@ -22,6 +22,7 @@ namespace Application.Legacy.Dto.ViewModel.Dr.QuestionFolder
         [ValidateNever]
         public string? QuestionText { get; set; }
         public FieldType FieldType { get; set; }
+        public QuestionConcept? Concept { get; set; }
         public string? Answer { get; set; }
         public decimal Order { get; set; }
         public bool IsRequired { get; set; }

@@ -171,6 +171,9 @@ namespace Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("Concept")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("DeleteTime")
                         .HasColumnType("datetime2");
 

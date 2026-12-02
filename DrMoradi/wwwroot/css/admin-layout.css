@@ -185,12 +185,13 @@ body.admin-shell {
 }
 
 .admin-shell .admin-nav-parent .admin-nav-chevron {
-    margin-right: auto;
+    margin-inline-start: auto;
+    flex: 0 0 18px;
     transition: transform .2s ease;
 }
 
 .admin-shell .admin-nav-parent[aria-expanded="true"] .admin-nav-chevron {
-    transform: rotate(-180deg);
+    transform: rotate(-90deg);
 }
 
 .admin-shell .admin-nav-children {
@@ -236,7 +237,6 @@ body.admin-shell {
     .admin-shell.admin-sidebar-collapsed .admin-nav-parent > span,
     .admin-shell.admin-sidebar-collapsed .admin-nav-chevron,
     .admin-shell.admin-sidebar-collapsed .admin-nav-children { display: none; }
-    .admin-shell.admin-sidebar-collapsed .admin-nav-parent::before { flex: 0 0 .55rem; width: .55rem; height: .55rem; }
     .admin-shell.admin-sidebar-collapsed .admin-nav-link { justify-content: center; font-size: 0; min-height: 2.65rem; }
     .admin-shell.admin-sidebar-collapsed .admin-nav-link::before { content: ''; width: .45rem; height: .45rem; border: 1px solid currentColor; border-radius: 50%; }
     .admin-shell.admin-sidebar-collapsed .admin-logout-link { font-size: 0; margin-inline: .4rem; padding: .65rem .2rem; }

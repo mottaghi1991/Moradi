@@ -8,6 +8,7 @@ public interface IAdminReportsUseCase
     Task<AdminReportsViewModel> GetFinancialAsync(string? from, string? to);
     Task<AdminReportsChartViewModel> GetChartAsync(string? from, string? to);
     Task<AdminStagesReportViewModel> GetStagesAsync();
+    Task<RecipientAnalytics> GetRecipientAnalyticsAsync(StageFilter filter);
 }
 
 public sealed class AdminReportsUseCase : IAdminReportsUseCase
@@ -124,6 +125,13 @@ public sealed class AdminReportsUseCase : IAdminReportsUseCase
             OldestUnpaidDiets = stages.OldestUnpaidDiets,
             DeliveryQueue = stages.DeliveryQueue
         };
+    }
+
+    public Task<RecipientAnalytics> GetRecipientAnalyticsAsync(StageFilter filter)
+    {
+        DateTime? from = TryParsePersianDate(filter.From, out var start) ? start : null;
+        DateTime? to = TryParsePersianDate(filter.To, out var end) && end < DateTime.MaxValue.Date ? end.AddDays(1) : null;
+        return _reports.GetRecipientAnalyticsAsync(filter, from, to);
     }
 
     private static (DateTime From, DateTime To, string? Warning) ResolveRange(string? from, string? to)

@@ -17,6 +17,7 @@ namespace Domain.Dr
         [DisplayName("ترتیب")]
         public decimal Order { get; set; }
         public FieldType FieldType   { get; set; }
+        public QuestionConcept? Concept { get; set; }
         [DisplayName("ضروری")]
         public bool IsRequired { get; set; }
         [DisplayName("مربوط به فرم اولیه")]
