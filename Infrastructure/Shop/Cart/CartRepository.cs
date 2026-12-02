@@ -1,6 +1,6 @@
 using Application.Shop;
 using Application.Legacy.Dto.Shop.CartDto;
-using Data;
+using Infrastructure.Persistence;
 using Domain.Shop;
 using Microsoft.EntityFrameworkCore;
 

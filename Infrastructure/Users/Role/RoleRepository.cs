@@ -1,5 +1,5 @@
 using Application.Admin;
-using Data;
+using Infrastructure.Persistence;
 using Domain.User;
 using Domain.User.Permission;
 using Microsoft.EntityFrameworkCore;

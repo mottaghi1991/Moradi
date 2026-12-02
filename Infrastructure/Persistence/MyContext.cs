@@ -1,4 +1,4 @@
-﻿using Domain;
+using Domain;
 using Domain.Dr;
 
 using Domain.Main;
@@ -16,7 +16,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Data
+namespace Infrastructure.Persistence
 {
     public class MyContext : DbContext
     {

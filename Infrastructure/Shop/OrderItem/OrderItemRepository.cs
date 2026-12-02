@@ -1,5 +1,5 @@
 using Application.Shop;
-using Data;
+using Infrastructure.Persistence;
 using Domain;
 using Domain.Shop;
 using Microsoft.EntityFrameworkCore;

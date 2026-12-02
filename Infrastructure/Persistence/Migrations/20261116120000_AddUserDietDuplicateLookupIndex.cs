@@ -1,10 +1,10 @@
-using Data;
+using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Data.Migrations
+namespace Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(MyContext))]
     [Migration("20261116120000_AddUserDietDuplicateLookupIndex")]

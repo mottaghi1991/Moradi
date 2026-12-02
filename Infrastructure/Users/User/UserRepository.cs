@@ -1,6 +1,6 @@
 using Application.Users;
 using Application.Legacy.Dto.ViewModel.User;
-using Data;
+using Infrastructure.Persistence;
 using Domain.User;
 using Domain.Users;
 using Microsoft.EntityFrameworkCore;

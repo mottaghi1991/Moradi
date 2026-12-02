@@ -1,6 +1,6 @@
 using Application.Admin;
 using Application.Legacy.Enums;
-using Data;
+using Infrastructure.Persistence;
 using Domain.User.Permission;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

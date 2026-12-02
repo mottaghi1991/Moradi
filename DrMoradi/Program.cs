@@ -1,6 +1,6 @@
 using AutoMapper;
 using Infrastructure.Legacy.Mapper;
-using Data;
+using Infrastructure.Persistence;
 using Domain.Delivery;
 using DrMoradi.MiddleWare;
 using IOC;

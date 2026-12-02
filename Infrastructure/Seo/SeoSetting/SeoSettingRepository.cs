@@ -1,5 +1,5 @@
 using Application.Seo;
-using Data;
+using Infrastructure.Persistence;
 using Domain.Seo;
 using Microsoft.EntityFrameworkCore;
 
