@@ -494,6 +494,13 @@ namespace Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ActivePaymentGateway")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Zarinpal");
+
                     b.Property<string>("Address")
                         .HasColumnType("nvarchar(max)");
 
@@ -559,6 +566,24 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Settings", "dbo");
+                });
+
+            modelBuilder.Entity("Domain.Payment.PaymentTransaction", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<decimal>("Amount").HasPrecision(18, 2).HasColumnType("decimal(18,2)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Gateway").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("GatewayToken").HasMaxLength(256).HasColumnType("nvarchar(256)");
+                    b.Property<int>("OrderId").HasColumnType("int");
+                    b.Property<int>("OrderType").HasColumnType("int");
+                    b.Property<string>("ReferenceId").HasMaxLength(256).HasColumnType("nvarchar(256)");
+                    b.Property<int>("Status").HasColumnType("int");
+                    b.Property<DateTime?>("VerifiedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("Gateway", "GatewayToken").IsUnique().HasFilter("[GatewayToken] IS NOT NULL");
+                    b.HasIndex("OrderType", "OrderId");
+                    b.ToTable("PaymentTransactions", "dbo");
                 });
 
             modelBuilder.Entity("Domain.SMS.UserOtp", b =>

@@ -1,113 +1,98 @@
 @model Application.Legacy.Dto.ViewModel.User.LoginViewModel
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "ورود مدیریت";
     Layout = null;
 }
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#123d3b" />
     <title>@ViewData["Title"]</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>
-        html, body {
-            height: 100%;
-            margin: 0;
-            font-family: "Vazir", Tahoma, sans-serif;
-        }
-
-        body {
-            background: url('/FileUpload/Doctor/bg-lines-one.png') no-repeat center center / cover;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .login-card {
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-            padding: 2rem;
-            max-width: 400px;
-            width: 100%;
-            text-align: center;
-        }
-
-        .login-logo {
-            max-height: 70px;
-            margin-bottom: 1rem;
-        }
-
-        .input-group .form-control,
-        .input-group .form-select {
-            height: 50px;
-            font-size: 1rem;
-        }
-
-        .btn-primary, .btn-danger {
-            height: 50px;
-            font-size: 1rem;
-            border-radius: 8px;
-        }
-
-        .alert {
-            text-align: right;
-        }
-
-        .form-check-label {
-            font-size: 0.9rem;
-        }
-    </style>
     <partial name="_HeaderLink" />
+    <style>
+        :root { color-scheme: light; --ink: #193b39; --muted: #71817e; --accent: #18786e; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; font-family: "Vazir", Tahoma, sans-serif; color: var(--ink); background: radial-gradient(ellipse at 18% 12%, #dcefe9 0, transparent 38%), radial-gradient(ellipse at 90% 88%, #d8e9e5 0, transparent 36%), #f2f6f4; }
+        .login-shell { width: min(100%, 440px); }
+        .login-card { position: relative; overflow: hidden; padding: 42px 40px 34px; border: 1px solid rgba(255,255,255,.8); border-radius: 26px; background: rgba(255,255,255,.94); box-shadow: 0 24px 70px rgba(23,61,57,.13); }
+        .login-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg,#b5d9cd,var(--accent),#72b59e); }
+        .brand { display: grid; justify-items: center; margin-bottom: 27px; }
+        .login-logo { max-width: 125px; max-height: 76px; object-fit: contain; margin-bottom: 15px; }
+        .brand-mark { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 18px; color: white; background: linear-gradient(145deg,#1b8074,#14534e); box-shadow: 0 9px 22px #18786e35; font-size: 25px; }
+        h1 { margin: 0 0 8px; font-size: 1.45rem; font-weight: 750; text-align: center; }
+        .subtitle { margin: 0; color: var(--muted); text-align: center; font-size: .91rem; }
+        .field { margin-top: 19px; }
+        .field label { display: block; margin-bottom: 8px; font-size: .88rem; font-weight: 650; }
+        .field .form-control { min-height: 49px; border: 1px solid #dce6e2; border-radius: 12px; background: #fbfdfc; box-shadow: none; }
+        .field .form-control:focus { border-color: #55a394; box-shadow: 0 0 0 3px #18786e1c; }
+        .captcha-row { display: grid; grid-template-columns: 1fr 112px; gap: 10px; align-items: end; }
+        .captcha-question { height: 49px; display: grid; place-items: center; border: 1px dashed #9dc5b9; border-radius: 12px; color: #175b53; background: #edf7f3; font-weight: 750; font-size: 1.12rem; direction: ltr; }
+        .remember { display: flex; align-items: center; gap: 9px; margin-top: 18px; color: #526460; font-size: .88rem; }
+        .remember input { width: 17px; height: 17px; accent-color: var(--accent); }
+        .submit-btn { min-height: 51px; margin-top: 22px; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(100deg,#176d64,#218779); box-shadow: 0 9px 20px #18786e30; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+        .submit-btn:hover { color: #fff; transform: translateY(-1px); box-shadow: 0 12px 24px #18786e40; }
+        .validation-summary-errors, .field-validation-error { color: #b43c43; font-size: .84rem; }
+        .validation-summary-errors ul { margin: 0; padding-right: 20px; }
+        .security-note { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 21px; color: #82918d; font-size: .78rem; }
+        @@media (max-width: 480px) { body { padding: 14px; } .login-card { padding: 35px 24px 28px; border-radius: 22px; } }
+    </style>
 </head>
 <body>
-    <div class="login-card">
-        <!-- لوگوی بالای فرم -->
-        <img src="/FileUpload/Slider/logo-m.png" alt="لوگو" class="login-logo">
+    <main class="login-shell">
+        <section class="login-card" aria-labelledby="login-title">
+            <header class="brand">
+                <img src="/FileUpload/Slider/logo-m.png" alt="" class="login-logo" onerror="this.hidden=true" />
+                <span class="brand-mark" aria-hidden="true">✦</span>
+                <h1 id="login-title">ورود به مدیریت</h1>
+                <p class="subtitle">برای ادامه، اطلاعات حساب مدیر را وارد کنید</p>
+            </header>
 
-        <h5>وارد شوید</h5>
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success" role="status">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+            }
 
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @Html.Raw(TempData["Success"])
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @Html.Raw(TempData["Error"])
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        }
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="mb-3" role="alert"></div>
 
-        <form asp-action="Login">
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                <div class="field">
+                    <label asp-for="UserName">ایمیل</label>
+                    <input asp-for="UserName" type="email" class="form-control text-start" placeholder="name@example.com" autocomplete="username" dir="ltr" autofocus />
+                    <span asp-validation-for="UserName" class="field-validation-error"></span>
+                </div>
 
-            <div class="mb-3 text-start">
-                <input asp-for="UserName" type="email" class="form-control text-start" placeholder="ایمیل" />
-            </div>
+                <div class="field">
+                    <label asp-for="PassWord">رمز عبور</label>
+                    <input asp-for="PassWord" type="password" class="form-control text-start" placeholder="رمز عبور خود را وارد کنید" autocomplete="current-password" />
+                    <span asp-validation-for="PassWord" class="field-validation-error"></span>
+                </div>
 
-            <div class="mb-3 text-start">
-                <input asp-for="PassWord" type="password" class="form-control text-start" placeholder="رمز عبور" />
-            </div>
+                <div class="field">
+                    <label asp-for="CaptchaAnswer">بررسی امنیتی</label>
+                    <div class="captcha-row">
+                        <input asp-for="CaptchaAnswer" class="form-control text-center" inputmode="numeric" autocomplete="off" placeholder="پاسخ" aria-label="پاسخ کپچا" />
+                        <div class="captcha-question" aria-label="حاصل جمع را وارد کنید">@ViewBag.LoginCaptchaQuestion</div>
+                    </div>
+                    <span asp-validation-for="CaptchaAnswer" class="field-validation-error"></span>
+                </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="IsRemember" class="form-check-input" type="checkbox" id="customCheck" />
-                <label class="form-check-label" for="customCheck">مرا به خاطر داشته باش</label>
-            </div>
+                <label class="remember" asp-for="IsRemember">
+                    <input asp-for="IsRemember" />
+                    <span>مرا به خاطر داشته باش</span>
+                </label>
 
-            <button type="submit" class="btn btn-danger w-100 mb-3">ورود</button>
-
-        </form>
-    </div>
-
+                <button type="submit" class="btn submit-btn w-100">ورود امن به پنل</button>
+            </form>
+            <div class="security-note"><span aria-hidden="true">▣</span> این بخش فقط برای مدیران مجاز است</div>
+        </section>
+    </main>
     <partial name="_PasswordVisibility" />
     <partial name="_ValidationScriptsPartial" />
     <partial name="_Message" />

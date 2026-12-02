@@ -20,5 +20,8 @@ namespace Application.Legacy.Dto.ViewModel.User
         public string PassWord { get; set; }
 
         public bool IsRemember { get; set; }
+
+        [Required(ErrorMessage = "پاسخ کپچا را وارد کنید")]
+        public string CaptchaAnswer { get; set; }
     }
 }

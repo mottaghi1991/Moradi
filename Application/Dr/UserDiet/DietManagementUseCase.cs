@@ -84,14 +84,30 @@ namespace Application.Dr
             foreach (var diet in list)
             {
                 var answers = await _answers.GetUserAnswerByUserIdAndUserDietId(order.UserId, diet.Id);
-                var answer = answers.FirstOrDefault(item => !string.IsNullOrWhiteSpace(item.QuestionText)
-                    && item.QuestionText.Contains("وزن", StringComparison.OrdinalIgnoreCase));
-                var normalized = answer?.Answer?.Trim().Replace('۰','0').Replace('۱','1').Replace('۲','2').Replace('۳','3')
-                    .Replace('۴','4').Replace('۵','5').Replace('۶','6').Replace('۷','7').Replace('۸','8').Replace('۹','9')
-                    .Replace('٫','.').Replace(',', '.');
-                if (decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out var weight)
-                    && weight > 0 && weight <= 500)
-                    points.Add((diet.CreateAt, diet.Id, weight));
+                var weight = answers
+                    .Where(answer => answer.QuestionId is 6 or 111)
+                    .OrderBy(answer => answer.QuestionId)
+                    .Select(answer =>
+                    {
+                        var normalized = answer.Answer?.Trim()
+                            .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3')
+                            .Replace('۴', '4').Replace('۵', '5').Replace('۶', '6').Replace('۷', '7')
+                            .Replace('۸', '8').Replace('۹', '9').Replace('٫', '.')
+                            .Replace(',', '.').Replace('/', '.');
+
+                        if (!decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+                            return (decimal?)null;
+
+                        // Some forms store weight as whole grams (for example, 83900 = 83.9 kg).
+                        if (parsed > 500 && parsed <= 500000)
+                            parsed /= 1000m;
+
+                        return parsed > 0 && parsed <= 500 ? parsed : (decimal?)null;
+                    })
+                    .FirstOrDefault(parsed => parsed.HasValue);
+
+                if (weight.HasValue)
+                    points.Add((diet.CreateAt, diet.Id, weight.Value));
             }
             var orderedPoints = points.OrderBy(point => point.Date).ThenBy(point => point.Id).ToList();
             return new ShowUserFormVM

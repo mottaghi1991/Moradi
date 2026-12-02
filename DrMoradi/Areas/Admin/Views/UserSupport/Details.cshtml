@@ -43,6 +43,7 @@
             }
             else
             {
+                @await Html.PartialAsync("_DietTimeline", profile.Diets)
                 @await Html.PartialAsync("_DietHistory", profile.Diets)
             }
         </div>
@@ -53,6 +54,9 @@
 {
     <div class="card border border-secondary">
         <div class="card-header"><h5 class="card-title">رژیم‌های قدیمی یا بدون پروفایل متصل</h5></div>
-        <div class="card-body">@await Html.PartialAsync("_DietHistory", Model.UnassignedDiets)</div>
+        <div class="card-body">
+            @await Html.PartialAsync("_DietTimeline", Model.UnassignedDiets)
+            @await Html.PartialAsync("_DietHistory", Model.UnassignedDiets)
+        </div>
     </div>
 }

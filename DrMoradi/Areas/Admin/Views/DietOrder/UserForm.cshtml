@@ -96,6 +96,9 @@
             (function () {
                 var labels = @Html.Raw(JsonSerializer.Serialize(Model.WeightChartLabels));
                 var weights = @Html.Raw(JsonSerializer.Serialize(Model.WeightChartValues));
+                var minWeight = Math.min.apply(null, weights);
+                var maxWeight = Math.max.apply(null, weights);
+                var axisPadding = Math.max((maxWeight - minWeight) * 0.1, 2);
                 new Chart(document.getElementById('userWeightChart').getContext('2d'), {
                     type: 'line',
                     data: { labels: labels, datasets: [{
@@ -108,7 +111,11 @@
                         tooltips: { callbacks: { label: function (item) { return Number(item.yLabel).toLocaleString('fa-IR') + ' کیلوگرم'; } } },
                         scales: {
                             xAxes: [{ ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 } }],
-                            yAxes: [{ scaleLabel: { display: true, labelString: 'کیلوگرم' }, ticks: { callback: function (value) { return Number(value).toLocaleString('fa-IR'); } } }]
+                            yAxes: [{ scaleLabel: { display: true, labelString: 'کیلوگرم' }, ticks: {
+                                suggestedMin: minWeight - axisPadding,
+                                suggestedMax: maxWeight + axisPadding,
+                                callback: function (value) { return Number(value).toLocaleString('fa-IR'); }
+                            } }]
                         }
                     }
                 });

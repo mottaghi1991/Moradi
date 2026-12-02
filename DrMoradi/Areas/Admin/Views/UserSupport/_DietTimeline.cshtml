@@ -1,0 +1,81 @@
+@using Application.Legacy.Extensions
+@model IReadOnlyList<Application.Admin.UserSupport.SupportDietRow>
+@{
+    var timeline = Model.OrderBy(diet => diet.CreatedAt).ToList();
+    var gaps = timeline.Zip(timeline.Skip(1), (previous, current) => (current.CreatedAt.Date - previous.CreatedAt.Date).Days).ToList();
+    var averageGap = gaps.Count > 0 ? Math.Round(gaps.Average()) : (double?)null;
+}
+
+<section class="diet-timeline" aria-label="خط زمانی دریافت رژیم">
+    <div class="diet-timeline-heading">
+        <div>
+            <h6>فاصلهٔ دریافت رژیم‌ها</h6>
+            <p>بر اساس تاریخ ثبت هر درخواست</p>
+        </div>
+        <div class="diet-timeline-stats">
+            <span><strong>@timeline.Count</strong> نوبت</span>
+            @if (averageGap.HasValue)
+            {
+                <span>میانگین فاصله: <strong>@averageGap.Value.ToString("N0") روز</strong></span>
+            }
+            else
+            {
+                <span>برای محاسبهٔ فاصله، دست‌کم دو رژیم لازم است</span>
+            }
+        </div>
+    </div>
+
+    @if (timeline.Count == 1)
+    {
+        <div class="diet-timeline-single">
+            <span class="diet-timeline-dot"></span>
+            <div><strong>@timeline[0].CreatedAt.ToPersianLong()</strong><small>@timeline[0].DietName · @timeline[0].Status</small></div>
+        </div>
+    }
+    else if (timeline.Count > 1)
+    {
+        <div class="diet-timeline-track">
+            @for (var index = 0; index < timeline.Count; index++)
+            {
+                var diet = timeline[index];
+                <article class="diet-timeline-event">
+                    @if (index > 0)
+                    {
+                        var gapDays = (diet.CreatedAt.Date - timeline[index - 1].CreatedAt.Date).Days;
+                        <div class="diet-timeline-gap"><span>پس از @gapDays.ToString("N0") روز</span></div>
+                    }
+                    <span class="diet-timeline-dot"></span>
+                    <div class="diet-timeline-card">
+                        <strong>@diet.CreatedAt.ToPersianLong()</strong>
+                        <span>@diet.DietName</span>
+                        <small>@diet.Status</small>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+
+    <style>
+        .diet-timeline { margin-bottom: 24px; padding: 18px 20px 20px; border: 1px solid #e2ece8; border-radius: 14px; background: linear-gradient(135deg,#f8fcfa,#f2f8f5); }
+        .diet-timeline-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+        .diet-timeline-heading h6 { margin: 0 0 4px; color: #234b45; font-weight: 700; }
+        .diet-timeline-heading p { margin: 0; color: #73847f; font-size: .82rem; }
+        .diet-timeline-stats { display: flex; flex-wrap: wrap; gap: 8px; color: #45625b; font-size: .82rem; }
+        .diet-timeline-stats span { padding: 6px 10px; border: 1px solid #dceae4; border-radius: 20px; background: #fff; }
+        .diet-timeline-track { display: flex; align-items: flex-start; overflow-x: auto; padding: 3px 2px 12px; direction: rtl; }
+        .diet-timeline-event { position: relative; flex: 0 0 190px; min-width: 160px; padding-top: 17px; }
+        .diet-timeline-event:not(:last-child)::after { content: ""; position: absolute; top: 23px; right: 15px; left: -15px; height: 2px; background: #b8d7cc; }
+        .diet-timeline-dot { position: absolute; z-index: 1; top: 16px; right: 8px; width: 16px; height: 16px; border: 4px solid #fff; border-radius: 50%; background: #218779; box-shadow: 0 0 0 2px #8cbfb0; }
+        .diet-timeline-card { position: relative; display: flex; flex-direction: column; gap: 5px; min-height: 98px; margin: 15px 0 0; padding: 12px; border: 1px solid #e1ebe6; border-radius: 10px; background: white; box-shadow: 0 3px 10px #284e4310; }
+        .diet-timeline-card strong { color: #244c45; font-size: .84rem; }
+        .diet-timeline-card span { color: #52655f; font-size: .82rem; }
+        .diet-timeline-card small { color: #7a8984; }
+        .diet-timeline-gap { position: absolute; z-index: 2; top: 2px; left: 8px; right: 34px; display: flex; justify-content: center; }
+        .diet-timeline-gap span { padding: 2px 8px; border-radius: 10px; color: #42675e; background: #e4f1eb; font-size: .75rem; white-space: nowrap; }
+        .diet-timeline-single { position: relative; min-height: 64px; padding: 4px 32px 4px 0; }
+        .diet-timeline-single .diet-timeline-dot { top: 5px; right: 5px; }
+        .diet-timeline-single div { display: flex; flex-direction: column; gap: 5px; }
+        .diet-timeline-single small { color: #73847f; }
+        @@media (max-width: 600px) { .diet-timeline { padding: 15px 12px; } .diet-timeline-event { flex-basis: 170px; } }
+    </style>
+</section>

@@ -32,6 +32,7 @@ namespace Domain.Main
         public string IconThird { get; set; }
         public string IconThirdLink { get; set; }
         public bool ShowBlog { get; set; }
+        public string ActivePaymentGateway { get; set; } = "Zarinpal";
 
     }
 }

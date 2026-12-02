@@ -2,6 +2,7 @@ using Domain;
 using Domain.Dr;
 
 using Domain.Main;
+using Domain.Payment;
 
 using Domain.Shop;
 using Domain.SMS;
@@ -58,6 +59,7 @@ namespace Infrastructure.Persistence
         public virtual DbSet<Discount> Discounts { get; set; }
         #endregion
         public virtual DbSet<Setting> Settings { get; set; }
+        public DbSet<PaymentTransaction> PaymentTransactions { get; set; }
         public virtual DbSet<Slider> Sliders { get; set; }
         public virtual DbSet<Comment> Comments { get; set; }
 
@@ -70,6 +72,21 @@ namespace Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("dbo");
+            modelBuilder.Entity<Setting>().Property(setting => setting.ActivePaymentGateway)
+                .IsRequired().HasMaxLength(50).HasDefaultValue("Zarinpal");
+            modelBuilder.Entity<PaymentTransaction>(entity =>
+            {
+                entity.ToTable("PaymentTransactions", "dbo");
+                entity.HasKey(transaction => transaction.Id);
+                entity.Property(transaction => transaction.Id).ValueGeneratedNever();
+                entity.Property(transaction => transaction.Gateway).IsRequired().HasMaxLength(50);
+                entity.Property(transaction => transaction.Amount).HasPrecision(18, 2);
+                entity.Property(transaction => transaction.GatewayToken).HasMaxLength(256);
+                entity.Property(transaction => transaction.ReferenceId).HasMaxLength(256);
+                entity.HasIndex(transaction => new { transaction.OrderType, transaction.OrderId });
+                entity.HasIndex(transaction => new { transaction.Gateway, transaction.GatewayToken })
+                    .IsUnique().HasFilter("[GatewayToken] IS NOT NULL");
+            });
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
                 if (typeof(Base).IsAssignableFrom(entityType.ClrType))

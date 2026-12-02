@@ -21,6 +21,7 @@ using System;
 using System.CodeDom.Compiler;
 
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using WebStore.Base;
@@ -371,6 +372,7 @@ namespace DrMoradi.Controllers
         public IActionResult Login()
         {
             _logger.LogInformation(EventIdList.Login, "Admin login page requested");
+            CreateLoginCaptcha();
             return View(new LoginViewModel { IsRemember = true });
 
         }
@@ -379,9 +381,21 @@ namespace DrMoradi.Controllers
         [Route("Login")]
         public async Task<IActionResult> Login(LoginViewModel loginViewModel)
         {
+            var expectedCaptcha = HttpContext.Session.GetString("AdminLoginCaptcha");
+            HttpContext.Session.Remove("AdminLoginCaptcha");
+            if (string.IsNullOrWhiteSpace(expectedCaptcha)
+                || !string.Equals(loginViewModel.CaptchaAnswer?.Trim(), expectedCaptcha, StringComparison.Ordinal))
+            {
+                ModelState.AddModelError(nameof(loginViewModel.CaptchaAnswer), "پاسخ کپچا درست نیست یا منقضی شده است.");
+                CreateLoginCaptcha();
+                return View(loginViewModel);
+            }
+
             if (!ModelState.IsValid)
             {
-                _logger.LogWarning(EventIdList.Login, "Invalid model state in admin login"); return View(loginViewModel);
+                _logger.LogWarning(EventIdList.Login, "Invalid model state in admin login");
+                CreateLoginCaptcha();
+                return View(loginViewModel);
             }
 
             var user = await _user.LoginCheckAsync(loginViewModel);
@@ -394,6 +408,7 @@ namespace DrMoradi.Controllers
                         user.ItUserId);
                 }
                 ModelState.AddModelError("UserName", "نام کاربری یا رمز عبور اشتباه می باشد");
+                CreateLoginCaptcha();
                 return View(loginViewModel);
             }
             else
@@ -418,6 +433,14 @@ namespace DrMoradi.Controllers
 
         }
 
+
+        private void CreateLoginCaptcha()
+        {
+            var first = RandomNumberGenerator.GetInt32(2, 10);
+            var second = RandomNumberGenerator.GetInt32(1, 10);
+            HttpContext.Session.SetString("AdminLoginCaptcha", (first + second).ToString());
+            ViewBag.LoginCaptchaQuestion = $"{first} + {second} = ؟";
+        }
 
         private bool CanSetPhonePassword()
         {

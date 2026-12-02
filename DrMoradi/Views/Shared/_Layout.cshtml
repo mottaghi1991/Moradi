@@ -5,15 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>دکتر معصومه مرادی | متخصص تغذیه و رژیم درمانی</title>
     <link rel="icon" type="image/png" href="@Url.Content("~/FileUpload/Slider/logo-m.png")">  
+    @if (Context.Request.Path == "/")
+    {
+        <link rel="canonical" href="https://drmoradi-diet.com/" />
+        <meta property="og:site_name" content="دکتر معصومه مرادی" />
     <script type="application/ld+json">
 @Html.Raw(@"{
   ""@context"": ""https://schema.org"",
   ""@type"": ""WebSite"",
+  ""@id"": ""https://drmoradi-diet.com/#website"",
   ""name"": ""دکتر معصومه مرادی"",
-                    ""alternateName"": ""دکتر معصومه مرادی"",
-  ""url"": ""https://drmoradi-diet.com""
+  ""alternateName"": ""دکتر مرادی"",
+  ""url"": ""https://drmoradi-diet.com/""
 }")
 </script>
+    }
 
     <!-- لینک به CSS بوت‌استرپ -->
 
