@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Application.Legacy.Extensions;
-using Fuel_Core;
+using DrMoradi.Session;
 using Microsoft.AspNetCore.Authorization;
 using Domain.User;
 using Domain.User.Permission;

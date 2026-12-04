@@ -1,5 +1,5 @@
 using Domain.Dr;
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -30,7 +30,7 @@ namespace Application.Legacy.Dto.ViewModel.Dr.DietVm
         // سایر فیلدهایی که نیاز داری
         [DisplayName("تصویر")]
         [Required(ErrorMessage = "وارد کردن {0} اجباری می باشد")]
-        public IFormFile ImageFile { get; set; }
+        public IUploadedFile ImageFile { get; set; }
         [DisplayName("تصویر")]
         public string Image { get; set; }
     }

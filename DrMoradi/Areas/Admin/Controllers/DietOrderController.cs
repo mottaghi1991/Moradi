@@ -173,9 +173,9 @@ namespace DrMoradi.Areas.Admin.Controllers
 
         }
         [HttpPost]
-        public async Task<IActionResult> Upload(IFormFile file, int UserDietId)
+        public async Task<IActionResult> Upload(IUploadedFile file, int UserDietId)
         {
-            _logger.LogInformation(EventIdList.InsertId, "بارگذاری فایل برای UserDietId={UserDietId} و فایل با آدرس file={file}", UserDietId,file.Name);
+            _logger.LogInformation(EventIdList.InsertId, "بارگذاری فایل برای UserDietId={UserDietId} و فایل با آدرس file={file}", UserDietId,file?.FileName);
             if (UserDietId <= 0)
             {
                 _logger.LogWarning(EventIdList.Error, "شناسه رژیم نامعتبر برای آپلود فایل: {UserDietId}", UserDietId);

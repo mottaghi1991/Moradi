@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 
 namespace Application.Legacy.Dto.ViewModel.Admin
 {
@@ -71,7 +71,7 @@ namespace Application.Legacy.Dto.ViewModel.Admin
         [MaxLength(50, ErrorMessage = "بیشتر مقدار{0}می باشد")]
         public string BackgroundImage { get; set; }
 
-        public IFormFile Profile { get; set; }
+        public IUploadedFile Profile { get; set; }
         [DisplayName("تصویر پروفایل")]
         public string ProfileImage { get; set; }
 

@@ -32,7 +32,11 @@ public sealed class DietRepository : IDietRepository
         return diets;
     }
     public Task<Diet?> GetByIdAsync(int id) => _context.Diets.FirstOrDefaultAsync(x => x.Id == id);
-    public async Task<IReadOnlyList<Diet>> GetByIdsAsync(IEnumerable<int> ids) { var keys = ids.ToArray(); return await _context.Diets.AsNoTracking().Where(x => keys.Contains(x.Id)).ToListAsync(); }
+    public async Task<IReadOnlyList<Diet>> GetByIdsAsync(IEnumerable<int> ids) 
+    {
+        var keys = ids.ToArray(); 
+        return await _context.Diets.AsNoTracking().Where(x => keys.Contains(x.Id)).ToListAsync(); 
+    }
     public async Task<bool> InsertAsync(Diet diet)
     {
         _context.Diets.Add(diet);

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -30,7 +30,7 @@ namespace Application.Legacy.Dto.ViewModel.Dr.DietVM
         // سایر فیلدهایی که نیاز داری
         [DisplayName("تصویر")]
     
-        public IFormFile? ImageFile { get; set; }
+        public IUploadedFile? ImageFile { get; set; }
         [DisplayName("تصویر")]
         public string? Image { get; set; }
     }

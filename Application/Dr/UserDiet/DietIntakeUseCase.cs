@@ -4,6 +4,7 @@ using Application.Legacy.Dto.ViewModel.Dr;
 using Application.Legacy.Dto.ViewModel.User;
 using Application.Legacy.Extensions;
 using Application.Users;
+using Application.Files;
 using Domain.Dr;
 using Domain;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -442,7 +443,7 @@ namespace Application.Dr
             var files = form.Questions?
                 .Where(question => question.Attachments != null)
                 .SelectMany(question => question.Attachments!)
-                .ToList() ?? new List<Microsoft.AspNetCore.Http.IFormFile>();
+                .ToList() ?? new List<IUploadedFile>();
     
             if (FileTools.GetAllSize(files) / 1024 / 1024 > 2)
                 return DietAnswerUploadValidation.TooLarge;

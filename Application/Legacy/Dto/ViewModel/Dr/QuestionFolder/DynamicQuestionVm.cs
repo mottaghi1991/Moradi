@@ -1,6 +1,6 @@
 using Domain;
 using Domain.Dr;
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using System;
@@ -30,7 +30,7 @@ namespace Application.Legacy.Dto.ViewModel.Dr.QuestionFolder
         [ValidateNever]
         public List<SelectListItem> Options { get; set; } = new();
 
-        public List<IFormFile>? Attachments { get; set; }
+        public List<IUploadedFile>? Attachments { get; set; }
 
         // The current Question schema stores display type only. These IDs are
         // the existing date/numeric questions listed in the supplied data.

@@ -80,7 +80,14 @@ builder.Services.AddSession(options =>
 
 
 
-builder.Services.AddControllersWithViews().AddRazorRuntimeCompilation();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.ModelBinderProviders.Insert(0, new DrMoradi.Files.UploadedFileModelBinderProvider());
+    options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.Metadata.BindingSourceMetadataProvider(typeof(Application.Files.IUploadedFile), Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.FormFile));
+    options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.Metadata.BindingSourceMetadataProvider(typeof(List<Application.Files.IUploadedFile>), Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.FormFile));
+    options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.SuppressChildValidationMetadataProvider(typeof(Application.Files.IUploadedFile)));
+    options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.SuppressChildValidationMetadataProvider(typeof(List<Application.Files.IUploadedFile>)));
+}).AddRazorRuntimeCompilation();
 
 builder.Services.AddAuthentication(option =>
 {

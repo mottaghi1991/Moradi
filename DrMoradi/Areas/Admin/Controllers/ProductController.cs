@@ -201,7 +201,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             });
         }
         [HttpPost]
-        public async Task<IActionResult> CreateImage(int ProductId,IFormFile ProductImage)
+        public async Task<IActionResult> CreateImage(int ProductId,IUploadedFile ProductImage)
         {
             if(ProductImage==null)
             {

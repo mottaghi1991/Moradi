@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,13 +14,13 @@ namespace Application.Legacy.Dto.ViewModel.main
         [DisplayName("تصویر مناسب دسکتاپ")]
         public string DesktopFile { get; set; }
         [DisplayName("تصویر مناسب دستکتاپ")]
-        public IFormFile DesktopFileImage { get; set; }
+        public IUploadedFile DesktopFileImage { get; set; }
         [DisplayName("توضیحات جایگزین دسکتاپ")]
         public string DesktopDescript { get; set; }
         [DisplayName("تصویر مناسب موبایل")]
         public string MobileFile { get; set; }
         [DisplayName("تصویر مناسب موبایل")]
-        public IFormFile MobileFileImage { get; set; }
+        public IUploadedFile MobileFileImage { get; set; }
         [DisplayName("توضیحات جایگزین موبایل")]
         public string MobileDescript { get; set; }
         [DisplayName("لینک")]

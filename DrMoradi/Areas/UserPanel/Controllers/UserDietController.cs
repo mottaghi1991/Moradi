@@ -3,6 +3,7 @@ using Application.Legacy.Dto.ViewModel.Dr.DietVM;
 using Application.Legacy.Dto.ViewModel.User;
 using Application.Legacy.Extensions;
 using Application.Dr;
+using DrMoradi.Session;
 using Application.Users;
 using Domain;
 using Domain.Dr;

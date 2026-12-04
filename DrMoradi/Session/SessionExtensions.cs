@@ -1,5 +1,4 @@
 ﻿
-using Microsoft.AspNetCore.Http.Extensions;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -8,12 +7,12 @@ using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 
-namespace Fuel_Core
+namespace DrMoradi.Session
 {
     //using Microsoft.AspNetCore.Http.Extensions; nasb shavad
     public static  class SessionExtensions
     {
-        public static T GetData<T>(this ISession session, string key)
+        public static T? GetData<T>(this ISession session, string key)
         {
             var data = session.GetString(key);
             if (data == null)

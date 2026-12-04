@@ -16,10 +16,8 @@ using Application.Users;
 using Domain;
 using Domain.User;
 using Domain.User.Permission;
-using Fuel_Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.AspNetCore.Http;
 
 namespace Application.Admin
 {
@@ -411,23 +409,8 @@ namespace Application.Admin
             //return _master.GetAll("GetPermissionOfUser", p);
         }
 
-        public async Task<bool> HasAccessAsync(Microsoft.AspNetCore.Http.HttpContext httpContext, string area, string controller, string action)
+        public bool HasAccess(IEnumerable<PermissionList>? permissions, string? area, string? controller, string? action)
         {
-            var userId = httpContext.User.GetUserId();
-            if (userId <= 0)
-            {
-                return false;
-            }
-
-            var permissions = httpContext.Session.GetData<IEnumerable<PermissionList>>(AuthorizationSessionCache.UserPermissionsKey);
-            var cachedUserId = httpContext.Session.GetInt32(AuthorizationSessionCache.UserPermissionsUserIdKey);
-
-            if (permissions == null || cachedUserId != userId)
-            {
-                permissions = await GetPermissionOfUserAsync(userId);
-                httpContext.Session.SetData(AuthorizationSessionCache.UserPermissionsKey, permissions);
-                httpContext.Session.SetInt32(AuthorizationSessionCache.UserPermissionsUserIdKey, userId);
-            }
             if (permissions == null)
             { 
                 return false;

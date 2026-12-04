@@ -1,12 +1,11 @@
 using Application.Files;
 using Application.Legacy.Dto.ViewModel.main;
-using Microsoft.AspNetCore.Http;
 
 namespace Infrastructure.Files;
 
 public sealed class FileStorage : IFileStorage
 {
-    public string GetFileName(IFormFile file)
+    public string GetFileName(IUploadedFile file)
     {
         var extension = Path.GetExtension(file.FileName);
         var shortGuid = Guid.NewGuid().ToString("N")[..8];
@@ -17,7 +16,7 @@ public sealed class FileStorage : IFileStorage
         return $"{nameOnly}_{shortGuid}{extension}";
     }
 
-    public FileUploadResult UploadFile(IFormFile file, string fileName, string folderName)
+    public FileUploadResult UploadFile(IUploadedFile file, string fileName, string folderName)
     {
         var result = new FileUploadResult();
         try
@@ -65,7 +64,7 @@ public sealed class FileStorage : IFileStorage
         return result;
     }
 
-    public void CheckSize(IFormFile file, int maxSizeMb)
+    public void CheckSize(IUploadedFile file, int maxSizeMb)
     {
         if (file == null)
             throw new ArgumentNullException(nameof(file), "هیچ فایلی ارسال نشده است.");

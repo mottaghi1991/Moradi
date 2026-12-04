@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -20,6 +20,6 @@ namespace Application.Legacy.Dto.ViewModel.Shop.Category
         [DisplayName("تصویر")]
         public string Image { get; set; }
         [DisplayName("تصویر")]
-        public IFormFile ImageFile { get; set; }
+        public IUploadedFile ImageFile { get; set; }
     }
 }

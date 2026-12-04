@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using Domain;
 using Domain.User;
 using Domain.User.Permission;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Application.Admin
@@ -56,7 +55,7 @@ namespace Application.Admin
 
         #region User Access
          Task<IEnumerable<PermissionList>> GetPermissionOfUserAsync(int UserId);
-         Task<bool> HasAccessAsync(HttpContext httpContext, string area, string controller, string action);
+         bool HasAccess(IEnumerable<PermissionList>? permissions, string? area, string? controller, string? action);
         Task<bool> setPermissionsettingAsync(IEnumerable<PermissionList> permissionLists);
         Task<IEnumerable<PermissionList>> UserMenuAsync(int UserId);
         #endregion

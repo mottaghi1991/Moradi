@@ -5,7 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 
 namespace Application.Legacy.Dto.ViewModel.Shop.Category
 {
@@ -20,6 +20,6 @@ namespace Application.Legacy.Dto.ViewModel.Shop.Category
         public string Image { get; set; }
         [Required(ErrorMessage = "وارد کردن {0} اجباری می باشد")]
         [DisplayName("تصویر")]
-        public IFormFile ImageFile { get; set; }
+        public IUploadedFile ImageFile { get; set; }
     }
 }

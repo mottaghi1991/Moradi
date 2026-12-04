@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Application.Legacy.Dto.ViewModel.main;
 using Domain;
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 
 
 namespace Application.Legacy.Extensions
@@ -24,7 +24,7 @@ namespace Application.Legacy.Extensions
         { ".png", new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } } },
         { ".pdf", new[] { new byte[] { 0x25, 0x50, 0x44, 0x46 } } } // %PDF
     };
-        public static string GetFileName(IFormFile FileAttach)
+        public static string GetFileName(IUploadedFile FileAttach)
         {
             var extension = Path.GetExtension(FileAttach.FileName); // پسوند با نقطه
             var shortGuid = Guid.NewGuid().ToString("N").Substring(0, 8); // فقط ۸ کاراکتر
@@ -37,7 +37,7 @@ namespace Application.Legacy.Extensions
             return fileName;
         }
 
-       public static bool CheckFormat(IFormFile FileAttach,List<string> ValidFormat = null)
+       public static bool CheckFormat(IUploadedFile FileAttach,List<string> ValidFormat = null)
        {
            var fileformat = Path.GetExtension(FileAttach.FileName);
            if (ValidFormat.Any(a=>a== fileformat))
@@ -48,7 +48,7 @@ namespace Application.Legacy.Extensions
            return false;
        }
     
-        public static FileUploadResult UploadFile(IFormFile FileAttach, string FileName,string FolderName)
+        public static FileUploadResult UploadFile(IUploadedFile FileAttach, string FileName,string FolderName)
         {
             var result = new FileUploadResult();
 
@@ -134,7 +134,7 @@ namespace Application.Legacy.Extensions
             return result;
         }
 
-        public static void ChechSize(this IFormFile file,int maxsizeMb)
+        public static void ChechSize(this IUploadedFile file,int maxsizeMb)
         {
             if(file==null)
                 throw new ArgumentNullException(nameof(file), "هیچ فایلی ارسال نشده است.");
@@ -142,16 +142,16 @@ namespace Application.Legacy.Extensions
             if(file.Length>maxbyte)
                 throw new InvalidOperationException($"حجم فایل نباید بیشتر از {maxsizeMb} مگابایت باشد.");
         }
-        public static long GetAllSize( List<IFormFile> files)
+        public static long GetAllSize( List<IUploadedFile> files)
         {
             long size = 0;
-            foreach (IFormFile file in files)
+            foreach (IUploadedFile file in files)
             {
                 size += file.Length;
             }
             return size;
         }
-        public static bool IsValidUploadedFile(List<IFormFile> files)
+        public static bool IsValidUploadedFile(List<IUploadedFile> files)
         {
             foreach(var file in files)
             {

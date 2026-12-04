@@ -3,7 +3,7 @@ using Application.Admin;
 using Application.Users;
 using Domain;
 using Domain.User.Permission;
-using Fuel_Core;
+using DrMoradi.Session;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -79,7 +79,7 @@ namespace PersonalSite.MiddleWare
 
             var permissionChecker = httpContext.RequestServices.GetRequiredService<Application.Admin.IPermissionListService>();
             
-            bool hasAccess =await permissionChecker.HasAccessAsync(httpContext, area, controller, action);
+            bool hasAccess = await AuthorizationSessionCache.HasAccessAsync(httpContext.Session, permissionChecker, User.GetUserId(), area, controller, action);
 
 
             if (hasAccess)

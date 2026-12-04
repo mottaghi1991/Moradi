@@ -10,12 +10,10 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 
-namespace Application.Legacy.Extensions
+using Application.Legacy.Extensions;
+
+namespace DrMoradi.Rendering
 {
-    public interface IViewRenderService
-    {
-        string RenderToStringAsync(string viewName, object model);
-    }
     public class RenderViewToString : IViewRenderService
     {
         private readonly IRazorViewEngine _razorViewEngine;

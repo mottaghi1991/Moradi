@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -26,7 +26,7 @@ namespace Application.Legacy.Dto.ViewModel.Store.ProductDto
         [DisplayName("وزن محصول گرم")]
         [Required(ErrorMessage = "وارد کردن {0} الزامی است")]
         public decimal Weight { get; set; }
-        public IFormFile? ImageFile { get; set; }
+        public IUploadedFile? ImageFile { get; set; }
  
         [DisplayName("دسته بندی")]
         [Required(ErrorMessage = "وارد کردن {0} اجباری می باشد")]

@@ -4,11 +4,6 @@ using Domain.User;
 
 namespace Application.Dr;
 
-public static class DietProfileSession
-{
-    public const string ActiveProfileId = "ActiveDietProfileId";
-}
-
 public interface IDietProfileService
 {
     Task<IReadOnlyList<DietProfile>> GetProfilesAsync(int ownerUserId);

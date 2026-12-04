@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+using Application.Files;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -21,6 +21,6 @@ namespace Application.Legacy.Dto.ViewModel.main
         public string Image { get; set; }
         [DisplayName("وضعیت")]
         public bool IsActive { get; set; }=false;
-        public IFormFile ImageFile{ get; set; }
+        public IUploadedFile ImageFile{ get; set; }
     }
 }
