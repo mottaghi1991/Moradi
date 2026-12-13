@@ -191,6 +191,11 @@ namespace DrMoradi.Areas.Admin.Controllers
 
 
 
+            if (file.Length > 2L * 1024 * 1024)
+                return BadRequest("حجم فایل نمی‌تواند بیشتر از ۲ مگابایت باشد.");
+            if (!FileTools.IsValidUploadedFile(new List<IUploadedFile> { file }))
+                return BadRequest("فرمت فایل مجاز نیست؛ فقط JPG، PNG و PDF پذیرفته می‌شود.");
+
             var fileName = _fileStorage.GetFileName(file);
 
             var FileResult = _fileStorage.UploadFile(file, fileName, "Attachment");
@@ -198,7 +203,7 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 _logger.LogError(EventIdList.Error, "بارگذاری فایل {FileName} با مشکل مواجه شد. UserDietId={UserDietId}", fileName, UserDietId);
                 ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
-                return Json(new { fileName });
+                return BadRequest("بارگذاری فایل با مشکل مواجه شد.");
             }
             var filePath = FileResult.FilePath;
             await _fileList.AddAsync(new FileList()

@@ -247,13 +247,14 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             return Redirect(Url);
         }
         [HttpGet]
-        public async Task<IActionResult> verify(string Authority, string Status)
+        [AllowAnonymous]
+        public async Task<IActionResult> verify(string Authority, string Status, string? SaleReferenceId = null)
         {
             _logger.LogInformation("Payment gateway callback. Authority={Authority}, Status={Status}, UserId={UserId}", Authority, Status, User.GetUserId());
 
             if (Status == "OK")
             {
-                var result = await _shopPayment.CompleteAsync(Authority);
+                var result = await _shopPayment.CompleteAsync(Authority, SaleReferenceId);
                 if (result.Order == null)
                 {
                     _logger.LogError("No order found for payment authority {Authority}", Authority);
@@ -291,6 +292,19 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             _logger.LogWarning("Unexpected payment status. Status={Status}, Authority={Authority}", Status, Authority);
             TempData[Success] = "از پرداخت شما متشکریم";
             return RedirectToAction("Index", "Shop", "UserPanel");
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ActionName("verify")]
+        public IActionResult VerifyBehpardakht([FromForm] string SaleOrderId, [FromForm] string SaleReferenceId, [FromForm] string ResCode)
+        {
+            return RedirectToAction("verify", new
+            {
+                Authority = SaleOrderId,
+                Status = ResCode == "0" ? "OK" : "NOK",
+                SaleReferenceId
+            });
         }
         [HttpPost]
         public async Task<IActionResult> AddCity(AddAdressVm model)

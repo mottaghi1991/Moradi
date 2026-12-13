@@ -15,7 +15,7 @@ namespace Application.Legacy.Dto.ViewModel.Admin.SettingDto
         [DisplayName("لوگو")]
         public string Logo { get; set; }
         [DisplayName("لوگو")]
-        public IUploadedFile LogoFile { get; set; }
+        public IUploadedFile? LogoFile { get; set; }
         [DisplayName("آدرس نقشه")]
         public string MapAddress { get; set; }
         [DisplayName("آدرس")]
@@ -37,26 +37,26 @@ namespace Application.Legacy.Dto.ViewModel.Admin.SettingDto
         [DisplayName("توضیحات فوتر")]
         public string FooterDescript { get; set; }
         [DisplayName("تصویر بنر")]
-        public string MainBanner { get; set; }
+        public string? MainBanner { get; set; }
         [DisplayName("تصویر بنر")]
-        public IUploadedFile MainBannerFile { get; set; }
+        public IUploadedFile? MainBannerFile { get; set; }
         [DisplayName("آدرس بنر")]
         public string MainBannerAddress { get; set; }
         [DisplayName("آیکون اول")]
-        public string IconFirst { get; set; }
-        public IUploadedFile IconFirstFile { get; set; }
+        public string? IconFirst { get; set; }
+        public IUploadedFile? IconFirstFile { get; set; }
         [DisplayName("لینک آیکون اول")]
-        public string IconFirstLink { get; set; }
+        public string? IconFirstLink { get; set; }
         [DisplayName("آیکون دوم")]
-        public string IconSecond { get; set; }
-        public IUploadedFile IconSecondFile { get; set; }
+        public string? IconSecond { get; set; }
+        public IUploadedFile? IconSecondFile { get; set; }
         [DisplayName("لینک آیکون دوم")]
-        public string IconSecondLink { get; set; }
+        public string? IconSecondLink { get; set; }
         [DisplayName("آیکون سوم")]
-        public string IconThird { get; set; }
-        public IUploadedFile IconThirdFile { get; set; }
+        public string? IconThird { get; set; }
+        public IUploadedFile? IconThirdFile { get; set; }
         [DisplayName("لینک آیکون سوم")]
-        public string IconThirdLink { get; set; }
+        public string? IconThirdLink { get; set; }
         [DisplayName("نمایش مقاله")]
         public bool ShowBlog { get; set; }
         [DisplayName("درگاه پرداخت فعال")]

@@ -47,7 +47,7 @@
                             <img src="@Model.Logo" style="height: 20px" />
                             <label asp-for="Logo" class="form-label"></label>
                             <input asp-for="LogoFile" class="form-control" type="file" />
-                            <span asp-validation-for="Logo" class="text-danger"></span>
+                            <span asp-validation-for="LogoFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -94,7 +94,7 @@
                         <div class="mb-3">
                             <label asp-for="MainBanner" class="form-label"></label>
                             <input asp-for="MainBannerFile" class="form-control" type="file" />
-                            <span asp-validation-for="MainBanner" class="text-danger"></span>
+                            <span asp-validation-for="MainBannerFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -112,7 +112,7 @@
                         <div class="mb-3">
                             <label asp-for="IconFirst" class="form-label"></label>
                             <input asp-for="IconFirstFile" class="form-control" type="file" />
-                            <span asp-validation-for="IconFirst" class="text-danger"></span>
+                            <span asp-validation-for="IconFirstFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -126,7 +126,7 @@
                         <div class="mb-3">
                             <label asp-for="IconSecond" class="form-label"></label>
                             <input asp-for="IconSecondFile" class="form-control" type="file" />
-                            <span asp-validation-for="IconSecond" class="text-danger"></span>
+                            <span asp-validation-for="IconSecondFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -143,14 +143,14 @@
                         <div class="mb-3">
                             <label asp-for="IconThird" class="form-label"></label>
                             <input asp-for="IconThirdFile" class="form-control" type="file" />
-                            <span asp-validation-for="IconThird" class="text-danger"></span>
+                            <span asp-validation-for="IconThirdFile" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="mb-3">
-                            <label asp-for="IconSecondLink" class="form-label"></label>
-                            <input asp-for="IconSecondLink" class="form-control" style="direction:ltr" />
-                            <span asp-validation-for="IconSecondLink" class="text-danger"></span>
+                            <label asp-for="IconThirdLink" class="form-label"></label>
+                            <input asp-for="IconThirdLink" class="form-control" style="direction:ltr" />
+                            <span asp-validation-for="IconThirdLink" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -163,7 +163,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label asp-for="ShowBlog" class="form-label"></label>
-                            <input asp-for="ShowBlog" class="form-control" />
+                            <input asp-for="ShowBlog" class="form-check-input" />
                             <span asp-validation-for="ShowBlog" class="text-danger"></span>
                         </div>
                     </div>
@@ -172,8 +172,8 @@
                             <label asp-for="ActivePaymentGateway" class="form-label">درگاه پرداخت فعال</label>
                             <select asp-for="ActivePaymentGateway" class="form-select">
                                 <option value="Zarinpal">زرین‌پال</option>
+                                <option value="Behpardakht">به‌پرداخت ملت</option>
                             </select>
-                            <small class="form-text text-muted">درگاه‌های دیگر پس از اتصال و تنظیم اطلاعات پذیرنده در این فهرست فعال می‌شوند.</small>
                         </div>
                     </div>
                     <div class="col-md-3">

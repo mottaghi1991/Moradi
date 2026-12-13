@@ -139,12 +139,13 @@ namespace WebStore.Areas.UserPanel.Controllers
             return Redirect(Url);
         }
         [HttpGet]
-        public async Task<IActionResult> verify(string Authority, string Status)
+        [AllowAnonymous]
+        public async Task<IActionResult> verify(string Authority, string Status, string? SaleReferenceId = null)
         {
             _logger.LogInformation("Payment gateway callback. Authority={Authority}, Status={Status}, UserId={UserId}", Authority, Status, User.GetUserId());
             if (Status == "OK")
             {
-                var result = await _dietPayment.ExecuteAsync(Authority);
+                var result = await _dietPayment.ExecuteAsync(Authority, SaleReferenceId);
                 if (result.UserDiet == null)
                 {
                     _logger.LogError("No diet order found for payment authority {Authority}", Authority);
@@ -174,6 +175,19 @@ namespace WebStore.Areas.UserPanel.Controllers
             _logger.LogWarning("Unexpected diet payment status. Status={Status}, Authority={Authority}", Status, Authority);
             TempData[Error] = "وضعیت پرداخت معتبر نیست";
             return RedirectToAction("Index", "UserPanel", "UserPanel");
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ActionName("verify")]
+        public IActionResult VerifyBehpardakht([FromForm] string SaleOrderId, [FromForm] string SaleReferenceId, [FromForm] string ResCode)
+        {
+            return RedirectToAction("verify", new
+            {
+                Authority = SaleOrderId,
+                Status = ResCode == "0" ? "OK" : "NOK",
+                SaleReferenceId
+            });
         }
         [HttpGet]
         public IActionResult FillForm()

@@ -236,15 +236,16 @@ namespace DrMoradi.Controllers
 
         [HttpPost]
         [Route("SendCode")]
-        public async Task<IActionResult> SendCode([FromBody] SmsLoginViModel loginViewModel)
+        public async Task<IActionResult> SendCode([FromBody] SmsLoginViModel? loginViewModel)
         {
-            _logger.LogInformation(EventIdList.Login, "User requested SendCode for phone: {PhoneNumber}", loginViewModel.PhoneNumber);
-            loginViewModel.PhoneNumber = loginViewModel.PhoneNumber;
-            if (!ModelState.IsValid)
+            if (loginViewModel == null || !ModelState.IsValid)
             {
-                _logger.LogWarning(EventIdList.Login, "Invalid model state in SendCode. Phone: {PhoneNumber}", loginViewModel.PhoneNumber);
-                return View(loginViewModel);
+                var invalidFields = ModelState.Where(entry => entry.Value?.Errors.Count > 0)
+                    .Select(entry => entry.Key).ToArray();
+                _logger.LogWarning(EventIdList.Login, "Invalid model state in SendCode. Fields: {Fields}", string.Join(", ", invalidFields));
+                return BadRequest(new { success = false, message = "شماره موبایل را به شکل صحیح وارد کنید." });
             }
+            _logger.LogInformation(EventIdList.Login, "User requested SendCode for phone: {PhoneNumber}", loginViewModel.PhoneNumber);
             try
             {
                 HttpContext.Session.SetString("PhoneNumber", loginViewModel.PhoneNumber);

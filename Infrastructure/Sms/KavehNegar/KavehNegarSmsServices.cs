@@ -18,7 +18,7 @@ namespace Infrastructure.Sms
             try
             {
                 Kavenegar.KavenegarApi api = new Kavenegar.KavenegarApi(_Api);
-                var result = api.VerifyLookup( mobile, code, "ACCOUNTSendCodeVerify").Result;
+                var result = await api.VerifyLookup(mobile, code, "ACCOUNTSendCodeVerify");
                 result.Messageid.ToString();
                 return new SmsResponse()
                 {
@@ -52,7 +52,7 @@ namespace Infrastructure.Sms
             try
             {
                 Kavenegar.KavenegarApi api = new Kavenegar.KavenegarApi(_Api);
-                var result = api.VerifyLookup(mobile, code, "PAYMENTSUCCESS").Result;
+                var result = await api.VerifyLookup(mobile, code, "PAYMENTSUCCESS");
                 result.Messageid.ToString();
                 return new SmsResponse()
                 {

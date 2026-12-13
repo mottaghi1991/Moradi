@@ -9,6 +9,7 @@ namespace Domain.Payment
 {
     public class PaymentFirstResponse
     {
+            public string gateway { get; set; }
             public Data data { get; set; }
             public Errors Error { get; set; }
         

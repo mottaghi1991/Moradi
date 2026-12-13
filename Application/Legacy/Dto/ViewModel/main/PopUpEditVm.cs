@@ -18,9 +18,9 @@ namespace Application.Legacy.Dto.ViewModel.main
         [DisplayName("توضیحات")]
         public string Descript { get; set; }
         [DisplayName("تصویر")]
-        public string Image { get; set; }
+        public string? Image { get; set; }
         [DisplayName("وضعیت")]
         public bool IsActive { get; set; }=false;
-        public IUploadedFile ImageFile{ get; set; }
+        public IUploadedFile? ImageFile{ get; set; }
     }
 }

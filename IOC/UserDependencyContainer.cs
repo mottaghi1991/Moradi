@@ -181,7 +181,14 @@ namespace IOC
 
 
             #region Payment
-            Services.AddHttpClient<IPayment, PaymentServices>();
+            Services.AddScoped<IPaymentTransactionRepository, PaymentTransactionRepository>();
+            Services.AddScoped<IPaymentTransactionService, PaymentTransactionService>();
+            Services.AddScoped<IPaymentUnitOfWork, PaymentUnitOfWork>();
+            Services.AddScoped<IPayment, PaymentService>();
+            Services.AddHttpClient<ZarinpalPaymentGateway>();
+            Services.AddTransient<IPaymentGateway>(provider => provider.GetRequiredService<ZarinpalPaymentGateway>());
+            Services.AddHttpClient<BehpardakhtPaymentGateway>();
+            Services.AddTransient<IPaymentGateway>(provider => provider.GetRequiredService<BehpardakhtPaymentGateway>());
 
             #endregion
 

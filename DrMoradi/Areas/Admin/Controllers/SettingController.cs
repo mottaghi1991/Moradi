@@ -45,44 +45,64 @@ namespace Mandella.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit(SettingVm setting)
         {
+            if (setting.ActivePaymentGateway is not ("Zarinpal" or "Behpardakht"))
+                ModelState.AddModelError(nameof(setting.ActivePaymentGateway), "درگاه پرداخت انتخاب‌شده معتبر نیست.");
+
+            foreach (var (field, file) in new[]
+            {
+                (nameof(setting.LogoFile), setting.LogoFile),
+                (nameof(setting.MainBannerFile), setting.MainBannerFile),
+                (nameof(setting.IconFirstFile), setting.IconFirstFile),
+                (nameof(setting.IconSecondFile), setting.IconSecondFile),
+                (nameof(setting.IconThirdFile), setting.IconThirdFile)
+            })
+            {
+                if (file != null && ImageUploadValidation.Validate(file) is string error)
+                    ModelState.AddModelError(field, error);
+            }
             if (!ModelState.IsValid)
             {
-                return View(setting);
+                return View("Index", setting);
             }
             var old = await _siteSettings.GetAsync();
             if(setting.LogoFile!=null)
             {
                 var Logoname = _fileStorage.GetFileName(setting.LogoFile);
                 var path = _fileStorage.UploadFile(setting.LogoFile, Logoname, PathTools.Logo);
+                if (!path.Success) { ModelState.AddModelError(nameof(setting.LogoFile), "بارگذاری تصویر با مشکل مواجه شد."); return View("Index", setting); }
                 old.Logo = path.FilePath;
             }
             if (setting.MainBannerFile != null)
             {
                 var Bannername = _fileStorage.GetFileName(setting.MainBannerFile);
-                var path = _fileStorage.UploadFile(setting.LogoFile, Bannername, "Banner");
+                var path = _fileStorage.UploadFile(setting.MainBannerFile, Bannername, "Banner");
+                if (!path.Success) { ModelState.AddModelError(nameof(setting.MainBannerFile), "بارگذاری تصویر با مشکل مواجه شد."); return View("Index", setting); }
                 old.MainBanner = path.FilePath;
             }
             if (setting.IconFirstFile != null)
             {
                 var Bannername = _fileStorage.GetFileName(setting.IconFirstFile);
                 var path = _fileStorage.UploadFile(setting.IconFirstFile, Bannername, "Icon");
+                if (!path.Success) { ModelState.AddModelError(nameof(setting.IconFirstFile), "بارگذاری تصویر با مشکل مواجه شد."); return View("Index", setting); }
                 old.IconFirst = path.FilePath;
             }
             if (setting.IconSecondFile != null)
             {
                 var Bannername = _fileStorage.GetFileName(setting.IconSecondFile);
                 var path = _fileStorage.UploadFile(setting.IconSecondFile, Bannername, "Icon");
+                if (!path.Success) { ModelState.AddModelError(nameof(setting.IconSecondFile), "بارگذاری تصویر با مشکل مواجه شد."); return View("Index", setting); }
                 old.IconSecond = path.FilePath;
             }
             if (setting.IconThirdFile != null)
             {
                 var Bannername = _fileStorage.GetFileName(setting.IconThirdFile);
                 var path = _fileStorage.UploadFile(setting.IconThirdFile, Bannername, "Icon");
+                if (!path.Success) { ModelState.AddModelError(nameof(setting.IconThirdFile), "بارگذاری تصویر با مشکل مواجه شد."); return View("Index", setting); }
                 old.IconThird = path.FilePath;
             }
-            old.IconFirstLink = setting.IconFirstLink;
-            old.IconSecondLink = setting.IconSecondLink;
-            old.IconThirdLink = setting.IconThirdLink;
+            old.IconFirstLink = setting.IconFirstLink ?? string.Empty;
+            old.IconSecondLink = setting.IconSecondLink ?? string.Empty;
+            old.IconThirdLink = setting.IconThirdLink ?? string.Empty;
             old.Number1 = setting.Number1;
             old.Number2 = setting.Number2;
             old.Mobile = setting.Mobile;
@@ -94,10 +114,7 @@ namespace Mandella.Areas.Admin.Controllers
             old.WorkTime = setting.WorkTime;
             old.FooterDescript = setting.FooterDescript;
             old.ShowBlog = setting.ShowBlog;
-            // Only providers with a registered and configured adapter can be activated.
-            old.ActivePaymentGateway = setting.ActivePaymentGateway == "Zarinpal"
-                ? "Zarinpal"
-                : old.ActivePaymentGateway;
+            old.ActivePaymentGateway = setting.ActivePaymentGateway;
            var result = await _siteSettings.UpdateAsync(old);
             if (result)
                 TempData[Success] = SuccessMessage;

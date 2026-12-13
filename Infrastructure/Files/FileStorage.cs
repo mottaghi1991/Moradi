@@ -21,6 +21,12 @@ public sealed class FileStorage : IFileStorage
         var result = new FileUploadResult();
         try
         {
+            if (!string.Equals(folderName, "Attachment", StringComparison.OrdinalIgnoreCase))
+            {
+                var validationError = ImageUploadValidation.Validate(file);
+                if (validationError != null)
+                    return new FileUploadResult { Success = false, ErrorMessage = validationError };
+            }
             var basePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "FileUpload", folderName);
             Directory.CreateDirectory(basePath);
             using var stream = new FileStream(Path.Combine(basePath, fileName), FileMode.Create);

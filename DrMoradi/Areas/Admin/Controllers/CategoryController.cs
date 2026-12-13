@@ -132,7 +132,7 @@ namespace Personal.Areas.Admin.Controllers
            
             var old =await _Category.GetCategoryById(CategoryVm.Id);
             old.CategoryName = CategoryVm.CategoryName;
-            var oldimage = CategoryVm.Image;
+            var oldimage = old.Image;
             if (CategoryVm.ImageFile != null)
             {
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
@@ -162,6 +162,7 @@ namespace Personal.Areas.Admin.Controllers
                     return View(CategoryVm);
                 }
                 CategoryVm.Image = FileResult.FilePath;
+                old.Image = FileResult.FilePath;
             }
 
 

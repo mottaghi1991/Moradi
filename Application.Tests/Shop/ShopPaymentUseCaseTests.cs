@@ -49,7 +49,7 @@ public sealed class ShopPaymentUseCaseTests
         var order = new Order { Id = 9, TotalAmount = 100, OrderItems = new List<OrderItem>() };
         var (useCase, orders, payment, products, discounts, sms) = CreateUseCase();
         orders.Setup(x => x.GetOrderByAutority("AUTH")).ReturnsAsync(order);
-        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false))
+        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false, It.IsAny<Func<Task>>()))
             .ReturnsAsync(new PaymentFinalResponse { Error = new PaymentFinalResponse.Errors { code = 1 } });
 
         var result = await useCase.CompleteAsync("AUTH");
@@ -75,17 +75,26 @@ public sealed class ShopPaymentUseCaseTests
         };
         var (useCase, orders, payment, products, discounts, users, _) = CreateUseCaseWithUsers();
         orders.Setup(x => x.GetOrderByAutority("AUTH")).ReturnsAsync(order);
-        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false)).ReturnsAsync(new PaymentFinalResponse
-        {
-            FulfillmentClaimed = true,
-            data = new PaymentFinalResponse.Data { code = 100, ref_id = "REF-1" }
-        });
+        var verified = false;
+        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false, It.IsAny<Func<Task>>()))
+            .Returns(async (string authority, int amount, StoreType type, bool sandbox, Func<Task> applyDatabaseEffects) =>
+            {
+                if (verified)
+                    return new PaymentFinalResponse { data = new() { code = 101, ref_id = "REF-1" } };
+
+                await applyDatabaseEffects();
+                verified = true;
+                return new PaymentFinalResponse { FulfillmentClaimed = true, data = new() { code = 100, ref_id = "REF-1" } };
+            });
         users.Setup(x => x.GetUserByUserId(4)).ReturnsAsync(user);
 
         var result = await useCase.CompleteAsync("AUTH");
+        var repeatedResult = await useCase.CompleteAsync("AUTH");
 
         Assert.True(result.PaymentSucceeded);
         Assert.True(result.FulfillmentClaimed);
+        Assert.True(repeatedResult.PaymentSucceeded);
+        Assert.False(repeatedResult.FulfillmentClaimed);
         products.Verify(x => x.DeactivateBatchAsync(12), Times.Once);
         products.Verify(x => x.DeactivateBatchAsync(13), Times.Never);
         discounts.Verify(x => x.DeactiveCode(9), Times.Once);

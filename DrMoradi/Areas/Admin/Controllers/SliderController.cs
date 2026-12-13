@@ -40,20 +40,39 @@ namespace DrMoradi.Areas.Admin.Controllers
         {
             var old = await _sliderService.GetByIdAsync(slider.Id);
             if (old == null) return NotFound();
+            foreach (var (field, file) in new[]
+            {
+                (nameof(slider.DesktopFileImage), slider.DesktopFileImage),
+                (nameof(slider.MobileFileImage), slider.MobileFileImage)
+            })
+            {
+                if (file != null && ImageUploadValidation.Validate(file) is string error)
+                    ModelState.AddModelError(field, error);
+            }
+            if (!ModelState.IsValid)
+                return View(slider);
             if (slider.DesktopFileImage != null)
             {
                 string filename = _fileStorage.GetFileName(slider.DesktopFileImage);
                 var uploadfile = _fileStorage.UploadFile(slider.DesktopFileImage, filename, "Slider");
-                if (uploadfile.Success)
-                    old.DesktopFile = uploadfile.FilePath;
+                if (!uploadfile.Success)
+                {
+                    ModelState.AddModelError(nameof(slider.DesktopFileImage), "بارگذاری تصویر با مشکل مواجه شد.");
+                    return View(slider);
+                }
+                old.DesktopFile = uploadfile.FilePath;
             }
 
             if (slider.MobileFileImage != null)
             {
                 string filename = _fileStorage.GetFileName(slider.MobileFileImage);
                 var uploadfile = _fileStorage.UploadFile(slider.MobileFileImage, filename, "Slider");
-                if (uploadfile.Success)
-                    old.MobileFile = uploadfile.FilePath;
+                if (!uploadfile.Success)
+                {
+                    ModelState.AddModelError(nameof(slider.MobileFileImage), "بارگذاری تصویر با مشکل مواجه شد.");
+                    return View(slider);
+                }
+                old.MobileFile = uploadfile.FilePath;
             }
             old.DesktopDescript = slider.DesktopDescript;
             old.MobileDescript = slider.MobileDescript;

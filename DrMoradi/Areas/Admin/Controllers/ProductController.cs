@@ -132,6 +132,10 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return View(editVm);
             }
             var oldproduct =await _Product.GetProductById(editVm.Id);
+            if (oldproduct == null)
+                return NotFound();
+            var oldImageUrl = oldproduct.ImageUrl;
+            string? newImageUrl = null;
             if (editVm.ImageFile != null)
             {
                 var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
@@ -159,28 +163,31 @@ namespace DrMoradi.Areas.Admin.Controllers
                 var FileResult = _fileStorage.UploadFile(editVm.ImageFile, FIleName, "Product");
                 if (!FileResult.Success)
                 {
+                    ViewBag.subcategory = new SelectList(await _category.GetAllCategory(), "Id", "CategoryName", editVm.CategoryId);
                     ModelState.AddModelError("ImageFile", "بارگذازی فایل با مشکل مواجه گردید");
                     return View(editVm);
                 }
-                editVm.ImageUrl = FileResult.FilePath;
-                _fileStorage.DeleteFile(oldproduct.ImageUrl);
-
-                result =await _Product.Update(_mapper.Map<Product>(editVm));
+                newImageUrl = FileResult.FilePath;
             }
 
           
-            else
-            {
-                editVm.ImageUrl = oldproduct.ImageUrl;
-                result =await _Product.Update(_mapper.Map<Product>(editVm));
-
-            }
+            oldproduct.ProductName = editVm.ProductName;
+            oldproduct.Attrib = editVm.Attrib;
+            oldproduct.Weight = editVm.Weight;
+            oldproduct.IsDeleted = editVm.IsDeleted;
+            oldproduct.Video = editVm.Video;
+            oldproduct.ImageUrl = newImageUrl ?? oldImageUrl;
+            result = await _Product.Update(oldproduct);
             if (result != null)
             {
+                if (newImageUrl != null && !string.IsNullOrWhiteSpace(oldImageUrl))
+                    _fileStorage.DeleteFile(oldImageUrl);
                 TempData[Success] = SuccessMessage;
                 return RedirectToAction("Index");
             }
             else {
+                if (newImageUrl != null)
+                    _fileStorage.DeleteFile(newImageUrl);
                 TempData[Error] = ErrorMessage;
                 ViewBag.subcategory = new SelectList(await _category.GetAllCategory(), "Id", "CategoryName", editVm.CategoryId);
                 return View(editVm);

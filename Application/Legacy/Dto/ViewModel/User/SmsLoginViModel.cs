@@ -16,7 +16,7 @@ namespace Application.Legacy.Dto.ViewModel.User.Login
         [IranianPhoneNumber]
         public string PhoneNumber { get; set; }
 
-        public string Purpose { get; set; }
+        public string? Purpose { get; set; }
     }
     public class AcceptCodeViewModel
     {

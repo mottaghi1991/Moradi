@@ -445,7 +445,7 @@ namespace Application.Dr
                 .SelectMany(question => question.Attachments!)
                 .ToList() ?? new List<IUploadedFile>();
     
-            if (FileTools.GetAllSize(files) / 1024 / 1024 > 2)
+            if (FileTools.GetAllSize(files) > 2L * 1024 * 1024)
                 return DietAnswerUploadValidation.TooLarge;
             return FileTools.IsValidUploadedFile(files)
                 ? DietAnswerUploadValidation.Valid

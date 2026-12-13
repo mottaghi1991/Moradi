@@ -18,8 +18,8 @@ namespace Application.Legacy.Dto.ViewModel.Shop.Category
         public string CategoryName { get; set; }
 
         [DisplayName("تصویر")]
-        public string Image { get; set; }
+        public string? Image { get; set; }
         [DisplayName("تصویر")]
-        public IUploadedFile ImageFile { get; set; }
+        public IUploadedFile? ImageFile { get; set; }
     }
 }

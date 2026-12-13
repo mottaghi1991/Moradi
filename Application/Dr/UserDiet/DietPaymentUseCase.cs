@@ -12,7 +12,7 @@ namespace Application.Dr
     {
         Task<DietPaymentStartResult> StartAsync(int userDietId, int userId);
         Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer);
-        Task<DietPaymentCompletionResult> ExecuteAsync(string authority);
+        Task<DietPaymentCompletionResult> ExecuteAsync(string authority, string? gatewayReference = null);
         Task<ConfirmExpiredDietResult> ReviewAsync(int userId, int userDietId);
         Task<ConfirmExpiredDietResult> ExecuteAsync(int userId, int userDietId);
         Task<IReadOnlyList<Domain.Dr.UserDiet>> GetOrdersAsync(int userId, int dietId, int? profileId, string? recipientName);
@@ -31,10 +31,12 @@ namespace Application.Dr
         private readonly ConfirmExpiredDietLogic _expired;
         private readonly ShowLastDietLogic _last;
     
-        public DietPaymentUseCase(IUserDietService userDiets, IPayment payment, IUserService users, ISms sms, IQuestionService questions, IUserAnswerService answers)
+        public DietPaymentUseCase(IUserDietService userDiets, IPayment payment, IUserService users, ISms sms,
+            IQuestionService questions, IUserAnswerService answers, IPaymentTransactionService paymentTransactions,
+            IPaymentUnitOfWork unitOfWork)
         {
-            _start = new StartDietPaymentLogic(userDiets, payment);
-            _complete = new CompleteDietPaymentLogic(userDiets, payment, users, sms);
+            _start = new StartDietPaymentLogic(userDiets, payment, paymentTransactions, unitOfWork);
+            _complete = new CompleteDietPaymentLogic(userDiets, payment, users, sms, paymentTransactions, unitOfWork);
             _expired = new ConfirmExpiredDietLogic(userDiets, questions, answers);
             _last = new ShowLastDietLogic(userDiets);
         }
@@ -42,7 +44,7 @@ namespace Application.Dr
         public Task<DietPaymentStartResult> StartAsync(int userDietId, int userId) => _start.StartAsync(userDietId, userId);
         public Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer) =>
             _start.CreatePaymentAsync(userDietId, userId, mobile, referrer);
-        public Task<DietPaymentCompletionResult> ExecuteAsync(string authority) => _complete.ExecuteAsync(authority);
+        public Task<DietPaymentCompletionResult> ExecuteAsync(string authority, string? gatewayReference = null) => _complete.ExecuteAsync(authority, gatewayReference);
         public Task<ConfirmExpiredDietResult> ReviewAsync(int userId, int userDietId) => _expired.ReviewAsync(userId, userDietId);
         public Task<ConfirmExpiredDietResult> ExecuteAsync(int userId, int userDietId) => _expired.ExecuteAsync(userId, userDietId);
         public Task<IReadOnlyList<Domain.Dr.UserDiet>> GetOrdersAsync(int userId, int dietId, int? profileId, string? recipientName) =>
@@ -55,11 +57,16 @@ namespace Application.Dr
         private const string CallbackUrl = "https://drmoradi-diet.com/UserPanel/UserPanel/verify";
         private readonly IUserDietService _userDiet;
         private readonly IPayment _payment;
+        private readonly IPaymentTransactionService _paymentTransactions;
+        private readonly IPaymentUnitOfWork _unitOfWork;
     
-        public StartDietPaymentLogic(IUserDietService userDiet, IPayment payment)
+        public StartDietPaymentLogic(IUserDietService userDiet, IPayment payment,
+            IPaymentTransactionService paymentTransactions, IPaymentUnitOfWork unitOfWork)
         {
             _userDiet = userDiet;
             _payment = payment;
+            _paymentTransactions = paymentTransactions;
+            _unitOfWork = unitOfWork;
         }
     
         public async Task<DietPaymentStartResult> StartAsync(int userDietId, int userId)
@@ -84,6 +91,29 @@ namespace Application.Dr
                 StoreType.Diet,
                 false,
                 referrer);
+
+            if (payment.data is not null)
+            {
+                var authority = payment.data.authority;
+                var saved = await _unitOfWork.ExecuteAsync(async () =>
+                {
+                    if (!await _userDiet.UpdateToFirstPay(userDietId, authority)) return false;
+                    await _paymentTransactions.AddAsync(new PaymentTransaction
+                    {
+                        OrderType = PaymentOrderType.Diet,
+                        OrderId = userDietId,
+                        Gateway = payment.gateway ?? "Zarinpal",
+                        Amount = diet.Amount,
+                        GatewayToken = authority,
+                        Status = PaymentTransactionStatus.Pending,
+                        CreatedAtUtc = DateTime.UtcNow
+                    });
+                    return true;
+                });
+                if (!saved)
+                    return new(DietPaymentStartOutcome.GatewayFailed,
+                        new PaymentFirstResponse { Error = new PaymentFirstResponse.Errors { code = -1, message = "ثبت درخواست پرداخت برای سفارش انجام نشد." } });
+            }
     
             return payment?.data != null
                 ? new(DietPaymentStartOutcome.Started, payment)
@@ -111,16 +141,21 @@ namespace Application.Dr
         private readonly IPayment _payment;
         private readonly IUserService _user;
         private readonly ISms _sms;
+        private readonly IPaymentTransactionService _paymentTransactions;
+        private readonly IPaymentUnitOfWork _unitOfWork;
     
-        public CompleteDietPaymentLogic(IUserDietService userDiet, IPayment payment, IUserService user, ISms sms)
+        public CompleteDietPaymentLogic(IUserDietService userDiet, IPayment payment, IUserService user, ISms sms,
+            IPaymentTransactionService paymentTransactions, IPaymentUnitOfWork unitOfWork)
         {
             _userDiet = userDiet;
             _payment = payment;
             _user = user;
             _sms = sms;
+            _paymentTransactions = paymentTransactions;
+            _unitOfWork = unitOfWork;
         }
     
-        public async Task<DietPaymentCompletionResult> ExecuteAsync(string authority)
+        public async Task<DietPaymentCompletionResult> ExecuteAsync(string authority, string? gatewayReference = null)
         {
             var matchingDiet = await _userDiet.GetUserDietByAuthority(authority);
             if (matchingDiet == null)
@@ -130,10 +165,27 @@ namespace Application.Dr
             if (diet == null)
                 return new(null, null, false, false);
     
-            var payment = await _payment.VerifyPayment(authority, (int)diet.Amount, StoreType.Diet, false);
+            var paymentTransaction = await _paymentTransactions.GetByOrderAndGatewayTokenAsync(PaymentOrderType.Diet, diet.Id, authority);
+            if (paymentTransaction is not null && paymentTransaction.Amount != (int)diet.Amount)
+                return new(diet, new PaymentFinalResponse { Error = new PaymentFinalResponse.Errors { code = -1 } }, false, false);
+
+            var gateway = paymentTransaction?.Gateway ?? "Zarinpal";
+            var payment = await _payment.VerifyGatewayPayment(authority, (int)diet.Amount, gateway, gatewayReference);
             var paymentSucceeded = payment?.Error == null && payment?.data != null && payment.data.code is 100 or 101;
-            if (!paymentSucceeded || !payment!.FulfillmentClaimed)
+            if (!paymentSucceeded)
                 return new(diet, payment, paymentSucceeded, false);
+
+            var claimed = await _unitOfWork.ExecuteAsync(async () =>
+            {
+                var wasPaid = await _userDiet.TryMarkPaid(authority, (int)diet.Amount, payment!.data!.ref_id, DateTime.UtcNow);
+                if (!wasPaid) return false;
+                if (paymentTransaction is not null &&
+                    !await _paymentTransactions.MarkVerifiedAsync(paymentTransaction.Id, payment.data.ref_id, DateTime.UtcNow))
+                    throw new InvalidOperationException("ثبت نتیجهٔ تأیید پرداخت انجام نشد.");
+                return true;
+            });
+            payment!.FulfillmentClaimed = claimed;
+            if (!claimed) return new(diet, payment, true, false);
     
             var user = await _user.GetUserByUserId(diet.UserId);
             if (user != null)
