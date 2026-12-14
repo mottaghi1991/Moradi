@@ -25,6 +25,8 @@ public sealed class UserDietService : IUserDietService
     public Task<bool> DeleteUserDiet(UserDiet userDiet) => _repository.DeleteUserDiet(userDiet);
     public Task<bool> UpdateToSend(int UserDietId) => _repository.UpdateToSend(UserDietId);
     public Task<bool> UpdateToFirstPay(int UserdietId, string Authority) => _repository.UpdateToFirstPay(UserdietId, Authority);
+    public Task<bool> TrySetPaymentAuthorityAsync(int userDietId, int userId, string? previousAuthority, string authority) =>
+        _repository.TrySetPaymentAuthorityAsync(userDietId, userId, previousAuthority, authority);
     public Task<bool> UpdateToFinaltPay(UserDiet userDiet) => _repository.UpdateToFinaltPay(userDiet);
     public Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt) => _repository.TryMarkPaid(authority, amount, referenceId, paidAt);
     public Task<UserDiet> GetUserDietById(int UserDietId) => _repository.GetUserDietById(UserDietId);

@@ -564,6 +564,15 @@ namespace Infrastructure.Dr
 
         }
 
+        public async Task<bool> TrySetPaymentAuthorityAsync(int userDietId, int userId, string? previousAuthority, string authority)
+        {
+            var affected = await _context.UserDiet
+                .Where(diet => diet.Id == userDietId && diet.UserId == userId && diet.Status == UserDietstatus.FillForm &&
+                    diet.PaymentAuthority == previousAuthority)
+                .ExecuteUpdateAsync(update => update.SetProperty(diet => diet.PaymentAuthority, authority));
+            return affected == 1;
+        }
+
         public async Task<bool> UpdateToSend(int UserDietId)
         {
             var obj = await GetUserDietById(UserDietId);

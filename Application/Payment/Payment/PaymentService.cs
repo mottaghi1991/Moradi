@@ -33,13 +33,6 @@ public sealed class PaymentService : IPayment
         return result;
     }
 
-    public Task<PaymentFinalResponse> VerifyPayment(string authority, int amount, StoreType type, bool IsSanbox,
-        Func<Task>? applyDatabaseEffects = null) => VerifyGatewayPayment(authority, amount, "Zarinpal", null, IsSanbox);
-
-    public Task<PaymentFinalResponse> VerifyPayment(string authority, int amount, StoreType type, bool IsSanbox,
-        Func<Task>? applyDatabaseEffects, string? gatewayReference) =>
-        VerifyGatewayPayment(authority, amount, "Zarinpal", gatewayReference, IsSanbox);
-
     public Task<PaymentFinalResponse> VerifyGatewayPayment(string authority, int amount, string gateway,
         string? gatewayReference, bool isSandbox = false) =>
         FindGateway(gateway).VerifyAsync(authority, amount, gatewayReference, isSandbox);

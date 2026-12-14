@@ -17,6 +17,7 @@ namespace Application.Shop
         Task<Order?> GetOrderByUserId(int userId);
         Task<IEnumerable<Order>> GetAllOrderByUserId(int userId);
         Task<bool> UpdateToFirstPay(int orderId, string Aauthority);
+        Task<bool> TrySetPendingPaymentAuthority(int orderId, int userId, string? previousAuthority, string authority);
         Task<Order?> GetOrderById(int orderId);
         Task<Order?> GetOrderByAutority(string Autority);
         Task<bool> UpdateToFinaltPay(Order order);

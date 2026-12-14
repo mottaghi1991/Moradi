@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Infrastructure.Legacy.Mapper;
 using Infrastructure.Persistence;
 using Domain.Delivery;
@@ -22,6 +22,8 @@ using Mapper = Infrastructure.Legacy.Mapper.Mapper;
 using WebOptimizer;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("App_Data/payment.local.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 RegisterServices(builder.Services);
 
 #region SeriLog
@@ -267,6 +269,8 @@ app.UseSessionLogMiddleware();
 app.UseMiddleware<CheckFullNameMiddleware>();
 app.UseEndpoints(endpoints =>
 {
+
+
     endpoints.MapControllerRoute(
         name: "areas",
         pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
@@ -282,3 +286,5 @@ void RegisterServices(IServiceCollection Services)
 {
     UserDependencyContainer.RegisterServices(Services);
 }
+
+

@@ -49,6 +49,15 @@ public sealed class OrderRepository : IOrderRepository
     }
     public async Task<bool> UpdateAsync(Order order) { _context.Set<Order>().Update(order); return await _context.SaveChangesAsync() > 0; }
     public async Task<bool> UpdateAuthorityAsync(int id, string authority) { var order = await _context.Set<Order>().FindAsync(id); if (order is null) return false; order.PaymentAuthority = authority; return await _context.SaveChangesAsync() > 0; }
+
+    public async Task<bool> TrySetPendingAuthorityAsync(int id, int userId, string? previousAuthority, string authority)
+    {
+        var affected = await _context.Set<Order>()
+            .Where(order => order.Id == id && order.UserId == userId && order.Status == OrderStatus.Pending &&
+                order.PaymentAuthority == previousAuthority)
+            .ExecuteUpdateAsync(update => update.SetProperty(order => order.PaymentAuthority, authority));
+        return affected == 1;
+    }
     public async Task<bool> TryMarkPaidAsync(string authority, int amount, string referenceId, DateTime paidAt)
     {
         var affected = await _context.Set<Order>()

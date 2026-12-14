@@ -19,7 +19,7 @@ public sealed class ShopPaymentUseCaseTests
         var (useCase, orders, payment, _, _, _) = CreateUseCase();
         orders.Setup(x => x.GetOrderById(9)).ReturnsAsync((Order?)null);
 
-        var result = await useCase.StartAsync(9, "09123456789", "/shop");
+        var result = await useCase.StartAsync(9, 4, "09123456789", "/shop");
 
         Assert.Null(result);
         payment.Verify(x => x.FirstRequestPayment(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(),
@@ -29,18 +29,71 @@ public sealed class ShopPaymentUseCaseTests
     [Fact]
     public async Task StartAsync_WhenOrderExists_RequestsPaymentForOrderAmount()
     {
-        var order = new Order { Id = 9, TotalAmount = 1250 };
+        var order = new Order { Id = 9, UserId = 4, Status = OrderStatus.Pending, TotalAmount = 1250 };
         var response = new PaymentFirstResponse();
         var (useCase, orders, payment, _, _, _) = CreateUseCase();
         orders.Setup(x => x.GetOrderById(9)).ReturnsAsync(order);
         payment.Setup(x => x.FirstRequestPayment(9, 1250, It.IsAny<string>(), It.IsAny<string>(), string.Empty,
             "09123456789", StoreType.Shop, false, "/shop")).ReturnsAsync(response);
 
-        var result = await useCase.StartAsync(9, "09123456789", "/shop");
+        var result = await useCase.StartAsync(9, 4, "09123456789", "/shop");
 
         Assert.Same(response, result);
         payment.Verify(x => x.FirstRequestPayment(9, 1250, It.IsAny<string>(), It.IsAny<string>(), string.Empty,
             "09123456789", StoreType.Shop, false, "/shop"), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(5, OrderStatus.Pending, null)]
+    [InlineData(4, OrderStatus.Paid, null)]
+    public async Task StartAsync_WhenOrderCannotBePaid_DoesNotRequestGateway(int ownerId, OrderStatus status, string? authority)
+    {
+        var (useCase, orders, payment, _, _, _) = CreateUseCase();
+        orders.Setup(x => x.GetOrderById(9)).ReturnsAsync(new Order
+        {
+            Id = 9, UserId = ownerId, Status = status, PaymentAuthority = authority!
+        });
+
+        var result = await useCase.StartAsync(9, 4, "09123456789", "/shop");
+
+        Assert.Null(result);
+        payment.Verify(x => x.FirstRequestPayment(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoreType>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenPreviousAttemptExists_ReplacesItsAuthority()
+    {
+        var (useCase, orders, payment, _, _, _) = CreateUseCase();
+        orders.Setup(x => x.GetOrderById(9)).ReturnsAsync(new Order
+        {
+            Id = 9, UserId = 4, Status = OrderStatus.Pending, TotalAmount = 100, PaymentAuthority = "OLD"
+        });
+        payment.Setup(x => x.FirstRequestPayment(9, 100, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), StoreType.Shop, false, It.IsAny<string>()))
+            .ReturnsAsync(new PaymentFirstResponse { data = new() { authority = "NEW" } });
+        orders.Setup(x => x.TrySetPendingPaymentAuthority(9, 4, "OLD", "NEW")).ReturnsAsync(true);
+
+        var result = await useCase.StartAsync(9, 4, "09123456789", "/shop");
+
+        Assert.Equal("NEW", result?.data?.authority);
+        orders.Verify(x => x.TrySetPendingPaymentAuthority(9, 4, "OLD", "NEW"), Times.Once);
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenAnotherRequestClaimedOrder_ReturnsError()
+    {
+        var (useCase, orders, payment, _, _, _) = CreateUseCase();
+        orders.Setup(x => x.GetOrderById(9)).ReturnsAsync(new Order { Id = 9, UserId = 4, Status = OrderStatus.Pending, TotalAmount = 100 });
+        payment.Setup(x => x.FirstRequestPayment(9, 100, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), StoreType.Shop, false, It.IsAny<string>()))
+            .ReturnsAsync(new PaymentFirstResponse { data = new() { authority = "AUTH" } });
+        orders.Setup(x => x.TrySetPendingPaymentAuthority(9, 4, null, "AUTH")).ReturnsAsync(false);
+
+        var result = await useCase.StartAsync(9, 4, "09123456789", "/shop");
+
+        Assert.NotNull(result?.Error);
+        Assert.Null(result.data);
     }
 
     [Fact]
@@ -49,7 +102,7 @@ public sealed class ShopPaymentUseCaseTests
         var order = new Order { Id = 9, TotalAmount = 100, OrderItems = new List<OrderItem>() };
         var (useCase, orders, payment, products, discounts, sms) = CreateUseCase();
         orders.Setup(x => x.GetOrderByAutority("AUTH")).ReturnsAsync(order);
-        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false, It.IsAny<Func<Task>>()))
+        payment.Setup(x => x.VerifyGatewayPayment("AUTH", 100, "Zarinpal", null, false))
             .ReturnsAsync(new PaymentFinalResponse { Error = new PaymentFinalResponse.Errors { code = 1 } });
 
         var result = await useCase.CompleteAsync("AUTH");
@@ -75,17 +128,10 @@ public sealed class ShopPaymentUseCaseTests
         };
         var (useCase, orders, payment, products, discounts, users, _) = CreateUseCaseWithUsers();
         orders.Setup(x => x.GetOrderByAutority("AUTH")).ReturnsAsync(order);
-        var verified = false;
-        payment.Setup(x => x.VerifyPayment("AUTH", 100, StoreType.Shop, false, It.IsAny<Func<Task>>()))
-            .Returns(async (string authority, int amount, StoreType type, bool sandbox, Func<Task> applyDatabaseEffects) =>
-            {
-                if (verified)
-                    return new PaymentFinalResponse { data = new() { code = 101, ref_id = "REF-1" } };
-
-                await applyDatabaseEffects();
-                verified = true;
-                return new PaymentFinalResponse { FulfillmentClaimed = true, data = new() { code = 100, ref_id = "REF-1" } };
-            });
+        payment.Setup(x => x.VerifyGatewayPayment("AUTH", 100, "Zarinpal", null, false))
+            .ReturnsAsync(() => new PaymentFinalResponse { data = new() { code = 100, ref_id = "REF-1" } });
+        orders.SetupSequence(x => x.TryMarkPaid("AUTH", 100, "REF-1", It.IsAny<DateTime>()))
+            .ReturnsAsync(true).ReturnsAsync(false);
         users.Setup(x => x.GetUserByUserId(4)).ReturnsAsync(user);
 
         var result = await useCase.CompleteAsync("AUTH");
@@ -109,7 +155,10 @@ public sealed class ShopPaymentUseCaseTests
         var discounts = new Mock<IDiscountService>();
         var users = new Mock<IUserService>();
         var sms = new Mock<ISms>();
-        return (new ShopPaymentUseCase(orders.Object, payment.Object, products.Object, discounts.Object, users.Object, sms.Object),
+        var transactions = new Mock<IPaymentTransactionService>();
+        var unitOfWork = new Mock<IPaymentUnitOfWork>();
+        unitOfWork.Setup(x => x.ExecuteAsync(It.IsAny<Func<Task<bool>>>())).Returns((Func<Task<bool>> operation) => operation());
+        return (new ShopPaymentUseCase(orders.Object, payment.Object, products.Object, discounts.Object, users.Object, sms.Object, transactions.Object, unitOfWork.Object),
             orders, payment, products, discounts, sms);
     }
 
@@ -123,7 +172,10 @@ public sealed class ShopPaymentUseCaseTests
         var discounts = new Mock<IDiscountService>();
         var users = new Mock<IUserService>();
         var sms = new Mock<ISms>();
-        return (new ShopPaymentUseCase(orders.Object, payment.Object, products.Object, discounts.Object, users.Object, sms.Object),
+        var transactions = new Mock<IPaymentTransactionService>();
+        var unitOfWork = new Mock<IPaymentUnitOfWork>();
+        unitOfWork.Setup(x => x.ExecuteAsync(It.IsAny<Func<Task<bool>>>())).Returns((Func<Task<bool>> operation) => operation());
+        return (new ShopPaymentUseCase(orders.Object, payment.Object, products.Object, discounts.Object, users.Object, sms.Object, transactions.Object, unitOfWork.Object),
             orders, payment, products, discounts, users, sms);
     }
 }

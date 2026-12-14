@@ -200,6 +200,8 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             else
             {
                 Order = await _order.GetOrderById(orderId);
+                if (Order is null || Order.UserId != User.GetUserId() || Order.Status != OrderStatus.Pending)
+                    return NotFound();
             }
 
             if (Order == null)
@@ -223,7 +225,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
                 referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
 
-            var first = await _shopPayment.StartAsync(orderId, User.Identity?.Name, referrer);
+            var first = await _shopPayment.StartAsync(orderId, User.GetUserId(), User.Identity?.Name, referrer);
             if (first == null)
             {
                 _logger.LogError("Order {OrderId} was not found. UserId={UserId}", orderId, User.GetUserId());

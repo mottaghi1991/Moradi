@@ -97,7 +97,7 @@ namespace Application.Dr
                 var authority = payment.data.authority;
                 var saved = await _unitOfWork.ExecuteAsync(async () =>
                 {
-                    if (!await _userDiet.UpdateToFirstPay(userDietId, authority)) return false;
+                    if (!await _userDiet.TrySetPaymentAuthorityAsync(userDietId, userId, diet.PaymentAuthority, authority)) return false;
                     await _paymentTransactions.AddAsync(new PaymentTransaction
                     {
                         OrderType = PaymentOrderType.Diet,

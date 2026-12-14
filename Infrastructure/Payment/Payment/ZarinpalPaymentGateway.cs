@@ -1,6 +1,7 @@
 using Application.Payment;
 using Domain.Payment;
 using Newtonsoft.Json;
+using Microsoft.Extensions.Configuration;
 using System.Net.Http;
 using System.Text;
 
@@ -8,10 +9,14 @@ namespace Infrastructure.Payment;
 
 public sealed class ZarinpalPaymentGateway : IPaymentGateway
 {
-    private const string MerchantId = "bb48b37a-7d42-4452-b65f-ccf8aa7a4e21";
     private readonly HttpClient _httpClient;
+    private readonly IConfiguration _configuration;
 
-    public ZarinpalPaymentGateway(HttpClient httpClient) => _httpClient = httpClient;
+    public ZarinpalPaymentGateway(HttpClient httpClient, IConfiguration configuration)
+    {
+        _httpClient = httpClient;
+        _configuration = configuration;
+    }
 
     public string Name => "Zarinpal";
 
@@ -36,7 +41,8 @@ public sealed class ZarinpalPaymentGateway : IPaymentGateway
         using var response = await _httpClient.SendAsync(message);
         var content = await response.Content.ReadAsStringAsync();
         dynamic result = JsonConvert.DeserializeObject<dynamic>(content);
-        if (result?.data?.code != null)
+        if (response.IsSuccessStatusCode && (int?)result?.data?.code == 100 &&
+            !string.IsNullOrWhiteSpace((string?)result?.data?.authority))
         {
             var authority = (string)result.data.authority;
             var paymentUrl = request.IsSandbox
@@ -53,7 +59,7 @@ public sealed class ZarinpalPaymentGateway : IPaymentGateway
             Error = new PaymentFirstResponse.Errors
             {
                 message = (string?)result?.errors?.message,
-                code = (int?)result?.errors?.code ?? -1
+                code = (int?)result?.errors?.code ?? (int?)result?.data?.code ?? -1
             }
         };
     }
@@ -72,4 +78,8 @@ public sealed class ZarinpalPaymentGateway : IPaymentGateway
             return new PaymentFinalResponse { Error = result.Error ?? new PaymentFinalResponse.Errors { code = (int)response.StatusCode } };
         return result;
     }
+
+    private string MerchantId => _configuration["Zarinpal:MerchantId"] is { Length: > 0 } value
+        ? value
+        : throw new InvalidOperationException("تنظیم Zarinpal:MerchantId روی سرور موجود نیست.");
 }

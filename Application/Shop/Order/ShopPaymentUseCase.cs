@@ -1,4 +1,4 @@
-using Application.Legacy.Enums;
+﻿using Application.Legacy.Enums;
 using Application.Payment;
 using Application.Sms;
 using Application.Users;
@@ -9,7 +9,7 @@ namespace Application.Shop;
 
 public interface IShopPaymentUseCase
 {
-    Task<PaymentFirstResponse?> StartAsync(int orderId, string? mobile, string referrer);
+    Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer);
     Task<ShopPaymentCompletionResult> CompleteAsync(string authority, string? gatewayReference = null);
 }
 
@@ -23,12 +23,12 @@ public sealed class ShopPaymentUseCase : IShopPaymentUseCase
     private readonly IDiscountService _discounts;
     private readonly IUserService _users;
     private readonly ISms _sms;
-    private readonly IPaymentTransactionService? _paymentTransactions;
-    private readonly IPaymentUnitOfWork? _unitOfWork;
+    private readonly IPaymentTransactionService _paymentTransactions;
+    private readonly IPaymentUnitOfWork _unitOfWork;
 
     public ShopPaymentUseCase(IOrderService orders, IPayment payment, IProductService products,
         IDiscountService discounts, IUserService users, ISms sms,
-        IPaymentTransactionService? paymentTransactions = null, IPaymentUnitOfWork? unitOfWork = null)
+        IPaymentTransactionService paymentTransactions, IPaymentUnitOfWork unitOfWork)
     {
         _orders = orders;
         _payment = payment;
@@ -40,20 +40,17 @@ public sealed class ShopPaymentUseCase : IShopPaymentUseCase
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<PaymentFirstResponse?> StartAsync(int orderId, string? mobile, string referrer)
+    public async Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer)
     {
         var order = await _orders.GetOrderById(orderId);
-        if (order is null) return null;
+        if (order is null || order.UserId != userId || order.Status != OrderStatus.Pending) return null;
 
         var payment = await _payment.FirstRequestPayment(order.Id, (int)order.TotalAmount, CallbackUrl,
             "خرید اقلام", string.Empty, mobile ?? string.Empty, StoreType.Shop, false, referrer);
         if (payment.data is null) return payment;
-
-        if (_paymentTransactions is null || _unitOfWork is null)
-            throw new InvalidOperationException("زیرساخت ثبت تراکنش پرداخت ثبت نشده است.");
         var saved = await _unitOfWork.ExecuteAsync(async () =>
         {
-            if (!await _orders.UpdateToFirstPay(order.Id, payment.data.authority)) return false;
+            if (!await _orders.TrySetPendingPaymentAuthority(order.Id, userId, order.PaymentAuthority, payment.data.authority)) return false;
             await _paymentTransactions.AddAsync(new PaymentTransaction
             {
                 OrderType = PaymentOrderType.Shop,
@@ -74,11 +71,6 @@ public sealed class ShopPaymentUseCase : IShopPaymentUseCase
     {
         var order = await _orders.GetOrderByAutority(authority);
         if (order is null) return new(null, null, false, false);
-
-        // Compatibility for callers built with the previous constructor; production DI supplies both collaborators.
-        if (_paymentTransactions is null || _unitOfWork is null)
-            return await CompleteLegacyAsync(authority, order);
-
         var transaction = await _paymentTransactions.GetByOrderAndGatewayTokenAsync(PaymentOrderType.Shop, order.Id, authority);
         if (transaction is not null && transaction.Amount != (int)order.TotalAmount)
             return new(order, GatewayFailureResponse("مبلغ تراکنش با سفارش هم‌خوانی ندارد."), false, false);
@@ -103,16 +95,6 @@ public sealed class ShopPaymentUseCase : IShopPaymentUseCase
 
         payment!.FulfillmentClaimed = claimed;
         if (!claimed) return new(order, payment, true, false);
-        return await CompleteSuccessfulPaymentAsync(order, payment);
-    }
-
-    private async Task<ShopPaymentCompletionResult> CompleteLegacyAsync(string authority, Domain.Shop.Order order)
-    {
-        var payment = await _payment.VerifyPayment(authority, (int)order.TotalAmount, StoreType.Shop, false,
-            () => ApplyFulfillmentEffects(order));
-        var succeeded = IsPaymentSuccessful(payment);
-        if (!succeeded || !payment!.FulfillmentClaimed)
-            return new(order, payment, succeeded, false);
         return await CompleteSuccessfulPaymentAsync(order, payment);
     }
 

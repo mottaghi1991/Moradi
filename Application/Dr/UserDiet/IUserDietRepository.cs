@@ -19,6 +19,7 @@ public interface IUserDietRepository
     Task<bool> DeleteUserDiet(UserDiet userDiet);
     Task<bool> UpdateToSend(int UserDietId);
     Task<bool> UpdateToFirstPay(int UserdietId, string Authority);
+    Task<bool> TrySetPaymentAuthorityAsync(int userDietId, int userId, string? previousAuthority, string authority);
     Task<bool> UpdateToFinaltPay(UserDiet userDiet);
     Task<bool> TryMarkPaid(string authority, int amount, string referenceId, DateTime paidAt);
     Task<UserDiet> GetUserDietById(int UserDietId);

@@ -95,14 +95,26 @@ public sealed class BehpardakhtPaymentGateway : IPaymentGateway
     {
         XNamespace soap = "http://schemas.xmlsoap.org/soap/envelope/";
         XNamespace service = ServiceNamespace;
-        var body = new XElement(service + operation, fields.Select(field => new XElement(service + field.Key, field.Value)));
+        var body = new XElement(service + operation, fields.Select(field => new XElement(field.Key, field.Value)));
         var envelope = new XDocument(new XElement(soap + "Envelope",
             new XAttribute(XNamespace.Xmlns + "soap", soap), new XElement(soap + "Body", body)));
         using var content = new StringContent(envelope.ToString(SaveOptions.DisableFormatting), Encoding.UTF8, "text/xml");
-        using var response = await _http.PostAsync(Endpoint, content);
+        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = content };
+        request.Headers.TryAddWithoutValidation("SOAPAction", "\"\"");
+        using var response = await _http.SendAsync(request);
         var responseXml = XDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (!response.IsSuccessStatusCode)
+        {
+            var faultCode = responseXml.Descendants().FirstOrDefault(element => element.Name.LocalName == "faultcode")?.Value;
+            var faultMessage = responseXml.Descendants().FirstOrDefault(element => element.Name.LocalName == "faultstring")?.Value;
+            foreach (var name in new[] { "terminalId", "userName", "userPassword" })
+                if (fields.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value))
+                    faultMessage = faultMessage?.Replace(value, "[redacted]", StringComparison.Ordinal);
+            throw new InvalidOperationException($"خطای وب‌سرویس به‌پرداخت در {operation}: HTTP {(int)response.StatusCode}, SOAP {faultCode}: {faultMessage}");
+        }
         response.EnsureSuccessStatusCode();
-        var result = responseXml.Descendants().FirstOrDefault(element => element.Name.LocalName == operation + "Result");
+        var responseBody = responseXml.Descendants().FirstOrDefault(element => element.Name.LocalName == operation + "Response");
+        var result = responseBody?.Elements().FirstOrDefault(element => element.Name.LocalName is "return" || element.Name.LocalName == operation + "Result");
         return result?.Value ?? throw new InvalidOperationException("پاسخ وب‌سرویس به‌پرداخت ملت معتبر نیست.");
     }
 

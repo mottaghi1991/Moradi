@@ -15,6 +15,8 @@ public sealed class OrderService : IOrderService
     public Task<Order?> GetOrderByUserId(int userId) => _repository.GetFirstByUserAsync(userId);
     public async Task<IEnumerable<Order>> GetAllOrderByUserId(int userId) => await _repository.GetByUserAsync(userId);
     public Task<bool> UpdateToFirstPay(int orderId, string Aauthority) => _repository.UpdateAuthorityAsync(orderId, Aauthority);
+    public Task<bool> TrySetPendingPaymentAuthority(int orderId, int userId, string? previousAuthority, string authority) =>
+        _repository.TrySetPendingAuthorityAsync(orderId, userId, previousAuthority, authority);
     public Task<Order?> GetOrderById(int orderId) => _repository.GetByIdAsync(orderId);
     public Task<Order?> GetOrderByAutority(string Autority) => _repository.GetByAuthorityAsync(Autority);
     public Task<bool> UpdateToFinaltPay(Order order) => _repository.UpdateAsync(order);
