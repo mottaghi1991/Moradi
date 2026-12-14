@@ -1,38 +1,78 @@
 ﻿
+<style>
+    .app-message-popup.swal2-popup {
+        width: min(27rem, calc(100vw - 2rem));
+        padding: 2rem 1.75rem 1.5rem;
+        border: 1px solid #e6edf5;
+        border-radius: 1.5rem;
+        background: linear-gradient(160deg, #fff 52%, #f7fbff 100%);
+        box-shadow: 0 24px 70px rgba(15, 39, 70, .22);
+        font-family: inherit;
+    }
+
+    .app-message-popup .swal2-icon {
+        width: 4.25rem;
+        height: 4.25rem;
+        margin: 0 auto 1rem;
+        border: 0;
+        border-radius: 1.35rem;
+    }
+
+    .app-message-popup .swal2-icon-content { font-size: 2rem; font-weight: 700; }
+    .app-message-popup .swal2-icon.swal2-success { background: #e9f8ef; }
+    .app-message-popup .swal2-icon.swal2-error { background: #fff0f0; }
+    .app-message-popup .swal2-icon.swal2-warning { background: #fff3e5; }
+    .app-message-popup .swal2-title { padding: 0; color: #172b4d; font-size: 1.3rem; font-weight: 800; }
+    .app-message-popup .swal2-html-container { margin: .85rem 0 1.4rem; color: #61728a; font-size: .95rem; line-height: 1.9; }
+    .app-message-popup .swal2-confirm {
+        min-width: 9rem;
+        padding: .75rem 1.5rem;
+        border-radius: .85rem;
+        background: #1769aa;
+        box-shadow: 0 8px 18px rgba(23, 105, 170, .2);
+        font-weight: 700;
+    }
+    .app-message-popup .swal2-confirm:focus { box-shadow: 0 0 0 3px rgba(23, 105, 170, .2); }
+</style>
+
+<script>
+    function showAppMessage(type, message, title) {
+        const presets = {
+            success: { title: "موفق!", icon: "success" },
+            error: { title: "خطا!", icon: "error" },
+            warning: { title: "توجه!", icon: "warning" }
+        };
+        const preset = presets[type] || presets.error;
+
+        Swal.fire({
+            title: title || preset.title,
+            text: message,
+            icon: preset.icon,
+            customClass: { popup: "app-message-popup" },
+            buttonsStyling: false,
+            confirmButtonText: "باشه"
+        });
+    }
+</script>
 
 @if (TempData["Success"] != null)
 {
 
     <script>
-        Swal.fire({
-            title: "موفق!",
-            text: "@TempData["Success"]",
-            icon: "success",
-            confirmButtonText: "باشه"
-        });
+        showAppMessage("success", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Success"])));
     </script>
 }
 @if (TempData["Error"] != null)
 {
     
     <script>
-        Swal.fire({
-            title: "خطا!",
-            text: "@TempData["Error"]",
-            icon: "error",
-            confirmButtonText:"باشه"
-        });
+        showAppMessage("error", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])));
     </script>
 }
 @if (TempData["warning"] != null)
 {
 
     <script>
-        Swal.fire({
-            title: "خطا!",
-            text: "@TempData["warning"]",
-            icon: "warning",
-            confirmButtonText: "باشه"
-        });
+        showAppMessage("warning", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["warning"])));
     </script>
 }

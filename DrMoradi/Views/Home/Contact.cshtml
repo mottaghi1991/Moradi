@@ -306,8 +306,10 @@
         if ($('#testimonialsCarousel').length)
             $('#testimonialsCarousel').carousel();
                 },
-                error: function () {
-                    alert("مشکل در ارتباط با سرور. لطفا بعدا تلاش کنید.");
+                error: function (xhr) {
+                    const response = xhr.responseJSON;
+                    const message = response?.message || response?.Message || "ارسال فرم انجام نشد؛ لطفاً دوباره تلاش کنید.";
+                    $("#errorMessage").text(message).removeClass("d-none").show();
                 }
             });
         });

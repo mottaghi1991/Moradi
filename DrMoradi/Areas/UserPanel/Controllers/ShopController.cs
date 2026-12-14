@@ -328,33 +328,37 @@ namespace DrMoradi.Areas.UserPanel.Controllers
 
                 return Json(new { success = false, errors });
             }
-            ShippingAddres obj = new ShippingAddres()
+            try
             {
-                UserId = User.GetUserId(),
-                AddressLine = model.AddressLine,
-                PostalCode = model.PostalCode,
-                provinceId = model.provinceId.Value,
-
-
-            };
-
-            var result = await _address.Add(obj);
-            if (result)
-            {
-                return Json(new
+                ShippingAddres obj = new ShippingAddres()
                 {
-                    success = true,
-                    newAddress = new
+                    UserId = User.GetUserId(),
+                    AddressLine = model.AddressLine,
+                    PostalCode = model.PostalCode,
+                    provinceId = model.provinceId.Value,
+                };
+
+                var result = await _address.Add(obj);
+                if (result)
+                {
+                    return Json(new
                     {
-                        Id = obj.Id,
-                        AddressLine = obj.AddressLine,
-                        PostalCode = obj.PostalCode
-                    }
-                });
+                        success = true,
+                        newAddress = new
+                        {
+                            Id = obj.Id,
+                            AddressLine = obj.AddressLine,
+                            PostalCode = obj.PostalCode
+                        }
+                    });
+                }
+
+                return StatusCode(500, new { success = false, message = "ثبت نشانی انجام نشد؛ لطفاً دوباره تلاش کنید." });
             }
-            else
+            catch (Exception ex)
             {
-                return Json(new { success = false, errors = "خطا" });
+                _logger.LogError(ex, "Failed to add shipping address for user {UserId}", User.GetUserId());
+                return StatusCode(500, new { success = false, message = "ثبت نشانی انجام نشد؛ لطفاً دوباره تلاش کنید." });
             }
 
         }

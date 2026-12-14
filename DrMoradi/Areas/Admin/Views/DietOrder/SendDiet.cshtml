@@ -77,12 +77,12 @@
         var dz = new Dropzone("#my-dropzone", {
             url: "/admin/DietOrder/Upload",
             maxFiles: 10,
-            maxFilesize: 5, // MB
+            maxFilesize: 3, // MB
             acceptedFiles: "image/*,.pdf,audio/*", // فقط تصاویر و PDF
             addRemoveLinks: true,
             dictDefaultMessage: "فایل را بکشید یا کلیک کنید",
             dictRemoveFile: "حذف فایل",
-            dictFileTooBig: "فایل خیلی بزرگ است",
+            dictFileTooBig: "حجم فایل نباید بیشتر از ۳ مگابایت باشد.",
             dictInvalidFileType: "فرمت مجاز نیست",
 
             init: function () {
@@ -111,13 +111,33 @@
                 });
 
                 // 🔽 خطاهای HTTP (۴۰۰ یا ۵۰۰)
-                this.on("error", function (file, errorMessage) {
-                    Swal.fire({
-                        title: "خطا!",
-                        text: "خطا در ارتباط با سرور یا بارگذاری فایل.",
-                        icon: "error",
-                        confirmButtonText: "باشه"
-                    });
+                this.on("error", function (file, errorMessage, xhr) {
+                    let message = typeof errorMessage === "string" ? errorMessage : errorMessage?.message;
+                    if (xhr?.responseText) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            message = response.message || response.title || message;
+                        } catch {
+                            message = xhr.responseText;
+                        }
+                    }
+                    const isFileTooLarge = file.size > 3 * 1024 * 1024 || /۳\s*مگابایت|3\s*مگابایت|File is too big|فایل خیلی بزرگ/i.test(message || "");
+                    if (isFileTooLarge) {
+                        showAppMessage(
+                            "warning",
+                            "حجم فایل انتخابی از سقف مجاز بیشتر است. حداکثر حجم هر فایل ۳ مگابایت است.",
+                            "حجم فایل بیشتر از حد مجاز است"
+                        );
+                    } else {
+                        Swal.fire({
+                            title: "خطا!",
+                            text: message && message !== "Bad Request"
+                                ? message
+                                : "بارگذاری فایل انجام نشد. لطفاً دوباره تلاش کنید.",
+                            icon: "error",
+                            confirmButtonText: "باشه"
+                        });
+                    }
                     this.removeFile(file);
                 });
 

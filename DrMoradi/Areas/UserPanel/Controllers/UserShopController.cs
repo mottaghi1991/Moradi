@@ -14,10 +14,12 @@ namespace DrMoradi.Areas.UserPanel.Controllers
     {
         private readonly ICartItemService _cartItems;
         private readonly ICartService _cart;
-        public UserShopController(ICartService cart, ICartItemService cartItems)
+        private readonly ILogger<UserShopController> _logger;
+        public UserShopController(ICartService cart, ICartItemService cartItems, ILogger<UserShopController> logger)
         {
             _cart = cart;
             _cartItems = cartItems;
+            _logger = logger;
         }
 
         [HttpPost]
@@ -33,13 +35,14 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 {
                     CartAddOutcome.InvalidProduct or CartAddOutcome.OutOfStock => BadRequest("این محصول در حال حاضر موجود نیست."),
                     CartAddOutcome.QuantityExceedsStock => BadRequest($"حداکثر موجودی این محصول {result.Stock} عدد است."),
-                    CartAddOutcome.Failed => StatusCode(StatusCodes.Status500InternalServerError),
+                    CartAddOutcome.Failed => StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "افزودن کالا به سبد خرید انجام نشد؛ لطفاً دوباره تلاش کنید." }),
                     _ => Ok(result.Cart)
                 };
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                _logger.LogError(ex, "Failed to add product {ProductId} to cart for user {UserId}", model.ProductId, User.GetUserId());
+                return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "افزودن کالا به سبد خرید انجام نشد؛ لطفاً دوباره تلاش کنید." });
             }
         }
         [HttpPost]
@@ -48,8 +51,16 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             if (guestCart == null || guestCart.Count == 0)
                 return BadRequest(new { success = false, message = "سبد مهمان خالی است" });
 
-            await _cart.MergeGuestCartAsync(User.GetUserId(), guestCart);
-            return Ok(new { success = true, message = "سبد مهمان با موفقیت منتقل شد" });
+            try
+            {
+                await _cart.MergeGuestCartAsync(User.GetUserId(), guestCart);
+                return Ok(new { success = true, message = "سبد مهمان با موفقیت منتقل شد" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to merge guest cart for user {UserId}", User.GetUserId());
+                return StatusCode(500, new { success = false, message = "انتقال سبد خرید انجام نشد؛ می‌توانید بعداً دوباره تلاش کنید." });
+            }
         }
         [HttpPost()]
         public async Task<IActionResult> Remove(int productId)
@@ -65,7 +76,8 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "خطای داخلی سرور", detail = ex.Message });
+                _logger.LogError(ex, "Failed to remove product {ProductId} from cart for user {UserId}", productId, User.GetUserId());
+                return StatusCode(500, new { success = false, message = "حذف کالا از سبد خرید انجام نشد؛ لطفاً دوباره تلاش کنید." });
             }
         }
         [HttpGet()]
@@ -77,7 +89,8 @@ namespace DrMoradi.Areas.UserPanel.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "خطای داخلی سرور", detail = ex.Message });
+                _logger.LogError(ex, "Failed to load cart for user {UserId}", User.GetUserId());
+                return StatusCode(500, new { success = false, message = "بارگذاری سبد خرید انجام نشد؛ لطفاً صفحه را تازه کنید." });
             }
         }
         [HttpPost]

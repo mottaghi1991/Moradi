@@ -216,7 +216,9 @@
                           $('#bmiResultContainer').removeClass('d-none');
                     },
                     error: function (xhr) {
-                        console.error(xhr.responseText);
+                        const response = xhr.responseJSON;
+                        const message = response?.message || response?.Message || "محاسبه انجام نشد؛ ورودی‌ها را بررسی و دوباره تلاش کنید.";
+                        $('#BMIAlert').removeClass('d-none').text(message);
                         $('#bmiResultContainer').addClass('d-none');
                     }
                 });

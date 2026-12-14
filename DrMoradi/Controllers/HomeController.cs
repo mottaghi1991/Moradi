@@ -150,8 +150,9 @@ namespace DrMoradi.Controllers
                     return Json(new { success = false, message = "خطایی در ثبت پیام رخ داد" });
 
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogError(ex, "Failed to submit comment for entity {EntityId} of type {EntityType}", Id, type);
                 return Json(new { success = false, message = "خطایی در ثبت پیام رخ داد" });
             }
         }

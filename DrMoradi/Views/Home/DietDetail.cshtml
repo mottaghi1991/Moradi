@@ -168,11 +168,13 @@
                             $("#commentForm")[0].reset(); // پاک کردن فرم
                         }
                     },
-                    error: function () {
+                    error: function (xhr) {
+                        const response = xhr.responseJSON;
+                        const message = response?.message || response?.Message || "ارسال نظر انجام نشد؛ لطفاً دوباره تلاش کنید.";
                         $("#resultMessage")
                             .removeClass()
                             .addClass("alert alert-danger")
-                            .text("مشکلی در ارسال فرم رخ داد")
+                            .text(message)
                             .fadeIn();
                     }
                 });

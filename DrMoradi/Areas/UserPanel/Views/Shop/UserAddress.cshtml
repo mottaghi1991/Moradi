@@ -143,10 +143,20 @@
                         //     }
                         //     errorHtml += "</ul>";
                         //     $("#newAddressMessages").html(errorHtml);
+                        } else {
+                            const messages = Object.values(res.errors || {}).flat();
+                            $("#newAddressMessages").html("").append(
+                                $("<p>").addClass("text-danger").text(messages.join(" ") || res.message || "ثبت نشانی انجام نشد؛ اطلاعات را بررسی کنید.")
+                            );
                         }
                     },
-                    error: function () {
-                        $("#newAddressMessages").html("<p class='text-danger'>❌ خطا در ارسال درخواست.</p>");
+                    error: function (xhr) {
+                        const response = xhr.responseJSON;
+                        const messages = Object.values(response?.errors || {}).flat();
+                        const message = messages.join(" ") || response?.message || "ثبت نشانی انجام نشد؛ لطفاً دوباره تلاش کنید.";
+                        $("#newAddressMessages").empty().append(
+                            $("<p>").addClass("text-danger").text(message)
+                        );
                     }
                 });
             });
