@@ -151,7 +151,7 @@ namespace Application.Legacy.Extensions
             }
             return size;
         }
-        public static bool IsValidUploadedFile(List<IUploadedFile> files)
+        public static bool IsValidUploadedFile(List<IUploadedFile> files, bool allowMp3 = false)
         {
             foreach(var file in files)
             {
@@ -160,6 +160,24 @@ namespace Application.Legacy.Extensions
 
                 // 1️⃣ چک پسوند
                 var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+                if (allowMp3 && ext == ".mp3")
+                {
+                    if (!string.Equals(file.ContentType, "audio/mpeg", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(file.ContentType, "audio/mp3", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(file.ContentType, "application/octet-stream", StringComparison.OrdinalIgnoreCase))
+                        return false;
+
+                    using var stream = file.OpenReadStream();
+                    using var reader = new BinaryReader(stream);
+                    var header = reader.ReadBytes(4);
+                    var hasId3 = header.Length >= 3 && header[0] == 0x49 && header[1] == 0x44 && header[2] == 0x33;
+                    var hasMpegFrame = header.Length >= 4 && header[0] == 0xFF && (header[1] & 0xE0) == 0xE0 &&
+                        (header[1] & 0x18) != 0x08 && (header[1] & 0x06) == 0x02 &&
+                        (header[2] & 0xF0) != 0x00 && (header[2] & 0xF0) != 0xF0 && (header[2] & 0x0C) != 0x0C;
+                    if (!hasId3 && !hasMpegFrame)
+                        return false;
+                    continue;
+                }
                 if (!AllowedExtensions.Contains(ext))
                     return false;
 

@@ -193,8 +193,8 @@ namespace DrMoradi.Areas.Admin.Controllers
 
             if (file.Length > 3L * 1024 * 1024)
                 return BadRequest("حجم فایل نباید بیشتر از ۳ مگابایت باشد.");
-            if (!FileTools.IsValidUploadedFile(new List<IUploadedFile> { file }))
-                return BadRequest("فرمت فایل مجاز نیست؛ فقط JPG، PNG و PDF پذیرفته می‌شود.");
+            if (!FileTools.IsValidUploadedFile(new List<IUploadedFile> { file }, allowMp3: true))
+                return BadRequest("فرمت فایل مجاز نیست؛ فقط JPG، PNG، PDF و MP3 پذیرفته می‌شود.");
 
             var fileName = _fileStorage.GetFileName(file);
 
