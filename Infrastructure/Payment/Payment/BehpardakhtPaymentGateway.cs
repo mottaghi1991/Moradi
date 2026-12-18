@@ -23,6 +23,7 @@ public sealed class BehpardakhtPaymentGateway : IPaymentGateway
     }
 
     public string Name => "Behpardakht";
+    public string DisplayName => "به‌پرداخت ملت";
 
     public async Task<PaymentFirstResponse> StartAsync(PaymentGatewayRequest request)
     {

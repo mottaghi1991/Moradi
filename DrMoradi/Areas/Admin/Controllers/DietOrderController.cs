@@ -45,26 +45,28 @@ namespace DrMoradi.Areas.Admin.Controllers
             _fileStorage = fileStorage;
         }
 
-        public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus = "all",int pageNumber = 1,int pageSize = 10)
+        public async Task<IActionResult> Index(int? userId, string fullName, string mobile, string paymentStatus = "Pay",int pageNumber = 1,int pageSize = 10)
         {
+            if (string.IsNullOrWhiteSpace(paymentStatus))
+                paymentStatus = "Pay";
+            else if (string.Equals(paymentStatus, "all", StringComparison.OrdinalIgnoreCase))
+                paymentStatus = "all";
+            else if (Enum.TryParse<UserDietstatus>(paymentStatus, true, out var parsedStatus) &&
+                     Enum.IsDefined(typeof(UserDietstatus), parsedStatus))
+                paymentStatus = parsedStatus.ToString();
+            else
+                paymentStatus = "Pay";
             
             
             
             _logger.LogInformation(EventIdList.Read, "Admin درخواست لیست همه سفارش‌ها");
-            string paymentStatusFilter = paymentStatus;
-            if (string.Equals(paymentStatus, "all", StringComparison.OrdinalIgnoreCase))
-            {
-                paymentStatusFilter = null;
-            }
-
             var result = await _userDiet.GetAllDietsByFilter(
-            userId,           // همون ورودی کاربر
-            paymentStatusFilter,    // بعد از تبدیل "all" به null
-            fullName,         // همون ورودی
-            mobile,           // همون ورودی
-            pageNumber,
-            pageSize
-        );
+                userId,
+                paymentStatus,
+                fullName,
+                mobile,
+                pageNumber,
+                pageSize);
             result.paymentStatus = paymentStatus;
             return View(result);
         }
@@ -126,8 +128,10 @@ namespace DrMoradi.Areas.Admin.Controllers
                 return BadRequest("شناسه رژیم نامعتبر است.");
 
             }
+            var order = await LoadSendDietPageData(UserDietId);
+            if (order == null)
+                return NotFound();
             var send = await _sendDiet.GetSendDietByUserDietId(UserDietId);
-            ViewBag.File = await _fileList.GetByUserDietAsync(UserDietId, false);
             return View(new SendDiet()
             {
                 UserDietId = UserDietId,
@@ -141,6 +145,8 @@ namespace DrMoradi.Areas.Admin.Controllers
             if (!ModelState.IsValid)
             {
                 _logger.LogWarning(EventIdList.Error, "مدل ارسالی برای رژیم نامعتبر است. UserDietId={UserDietId}", sendDiet.UserDietId);
+                if (await LoadSendDietPageData(sendDiet.UserDietId) == null)
+                    return NotFound();
                 return View(sendDiet);
             }
             try
@@ -159,6 +165,8 @@ namespace DrMoradi.Areas.Admin.Controllers
                 {
                     _logger.LogError(EventIdList.Error, "ثبت یا ارسال رژیم با شکست مواجه شد. UserDietId={UserDietId}", sendDiet.UserDietId);
                     TempData[Error] = ErrorMessage;
+                    if (await LoadSendDietPageData(sendDiet.UserDietId) == null)
+                        return NotFound();
                     return View(sendDiet);
                 }
             }
@@ -166,11 +174,26 @@ namespace DrMoradi.Areas.Admin.Controllers
             {
                 _logger.LogError(EventIdList.Error, ex, "خطا در پردازش ارسال رژیم. UserDietId={UserDietId}", sendDiet.UserDietId);
                 TempData[Error] = "خطایی در ثبت اطلاعات رخ داد.";
+                if (await LoadSendDietPageData(sendDiet.UserDietId) == null)
+                    return NotFound();
                 return View(sendDiet);
             }
 
+            if (await LoadSendDietPageData(sendDiet.UserDietId) == null)
+                return NotFound();
             return View(sendDiet);
 
+        }
+
+        private async Task<UserDiet?> LoadSendDietPageData(int userDietId)
+        {
+            var order = await _userDiet.GetUserDietById(userDietId);
+            if (order == null)
+                return null;
+
+            ViewBag.UserForm = await _dietManagement.BuildAsync(order);
+            ViewBag.File = await _fileList.GetByUserDietAsync(userDietId, false);
+            return order;
         }
         [HttpPost]
         public async Task<IActionResult> Upload(IUploadedFile file, int UserDietId)

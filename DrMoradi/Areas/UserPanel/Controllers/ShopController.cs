@@ -211,12 +211,18 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 return RedirectToAction("Index");
             }
 
-            return View("PaymentStart", Order.Id);
+            var gateways = await _shopPayment.GetAvailableGatewaysAsync();
+            if (gateways.Count == 0)
+            {
+                TempData[Error] = "در حال حاضر هیچ درگاه پرداختی فعال نیست.";
+                return RedirectToAction("Index");
+            }
+            return View("PaymentStart", new PaymentSelectionPage(Order.Id, gateways));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreatePaymentShop(int orderId)
+        public async Task<IActionResult> CreatePaymentShop(int orderId, string gateway)
         {
             var incomingReferrer = Request.Headers["Referer"].ToString();
             var referrer = "https://drmoradi-diet.com/";
@@ -225,7 +231,7 @@ namespace DrMoradi.Areas.UserPanel.Controllers
                 string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
                 referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
 
-            var first = await _shopPayment.StartAsync(orderId, User.GetUserId(), User.Identity?.Name, referrer);
+            var first = await _shopPayment.StartAsync(orderId, User.GetUserId(), User.Identity?.Name, referrer, gateway);
             if (first == null)
             {
                 _logger.LogError("Order {OrderId} was not found. UserId={UserId}", orderId, User.GetUserId());

@@ -1,12 +1,28 @@
 ﻿@using Domain.Dr
 @model Domain.Dr.SendDiet
+@using Application.Legacy.Dto.ViewModel.Dr
+@using Application.Legacy.Extensions
 @{
     ViewData["Title"] = "ارسال رژیم";
     var files = ViewBag.File as IEnumerable<FileList>;
+    var userForm = ViewBag.UserForm as ShowUserFormVM;
+    var recipientName = userForm?.CurrentForm?.Profile?.FullName;
+    if (string.IsNullOrWhiteSpace(recipientName)) recipientName = userForm?.UserIfo?.UserDiteName;
 }
 @section style {
     <link href="~/Common/ckeditor5/ckeditor5.css" rel="stylesheet" />
     <link href="https://unpkg.com/dropzone@6.0.0-beta.1/dist/dropzone.css" rel="stylesheet" type="text/css" />
+    <style>
+        .diet-recipient { border:1px solid #d9e8e2; border-radius:16px; background:linear-gradient(135deg,#f2faf6,#f7fbff); padding:1rem 1.2rem; margin-bottom:1.25rem; }
+        .diet-recipient h4 { font-size:1rem; font-weight:800; margin:0 0 .8rem; color:#164b3d; }
+        .recipient-facts { display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; color:#334155; }
+        .recipient-facts strong { color:#142a3b; }
+        .previous-summary { margin-top:1rem; border-top:1px solid #dce8e5; padding-top:.8rem; }
+        .previous-summary summary { color:#176b57; font-weight:700; cursor:pointer; }
+        .previous-answers { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.6rem; margin-top:.8rem; }
+        .previous-answer { border:1px solid #e5edf0; border-radius:10px; background:#fff; padding:.65rem .8rem; }
+        .previous-answer small { display:block; color:#64748b; margin-bottom:.25rem; }
+    </style>
 }
 <div class="col-md-12">
     <div class="card border-success">
@@ -14,6 +30,44 @@
             <h3 class="card-title">ارسال رژیم</h3>
         </div>
         <div class="card-body">
+            @if (userForm != null)
+            {
+                var priorAnswers = userForm.PreviousAnswers?.Where(a => !string.IsNullOrWhiteSpace(a.Answer)).ToList() ?? new List<ShowUserAnswerVM>();
+                <section class="diet-recipient" dir="rtl" aria-label="اطلاعات گیرنده رژیم">
+                    <h4>اطلاعات گیرنده رژیم</h4>
+                    <div class="recipient-facts">
+                        <span>گیرنده: <strong>@(string.IsNullOrWhiteSpace(recipientName) ? "نامشخص" : recipientName)</strong></span>
+                        <span>صاحب حساب: <strong>@(string.IsNullOrWhiteSpace(userForm.UserIfo?.UserPanelName) ? "نامشخص" : userForm.UserIfo.UserPanelName)</strong></span>
+                        @if (!string.IsNullOrWhiteSpace(userForm.ProfileRelationship))
+                        {
+                            <span>نسبت: <strong>@userForm.ProfileRelationship</strong></span>
+                        }
+                    </div>
+                    @if (userForm.PreviousForm != null)
+                    {
+                        <details class="previous-summary">
+                            <summary>خلاصه فرم قبلی (@userForm.PreviousForm.CreateAt.ToPersianLong()) — @priorAnswers.Count پاسخ</summary>
+                            @if (priorAnswers.Count > 0)
+                            {
+                                <div class="previous-answers">
+                                    @foreach (var answer in priorAnswers)
+                                    {
+                                        <div class="previous-answer"><small>@answer.QuestionText</small><span>@answer.Answer</span></div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted mt-2 mb-0">برای فرم قبلی پاسخی ثبت نشده است.</p>
+                            }
+                        </details>
+                    }
+                    else
+                    {
+                        <div class="text-muted mt-2">فرم قبلی برای این گیرنده ثبت نشده است.</div>
+                    }
+                </section>
+            }
             <div class="row">
                 <div class="col-md-12">
                     <form asp-action="SendDiet" method="post">
@@ -37,7 +91,7 @@
                         </thead>
                         <tbody>
 
-                            @if (files.Any())
+                            @if (files?.Any() == true)
                             {
                                 @foreach (var item in files)
                                 {

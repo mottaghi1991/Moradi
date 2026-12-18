@@ -504,6 +504,13 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasDefaultValue("Zarinpal");
 
+                    b.Property<string>("EnabledPaymentGateways")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasDefaultValue("Zarinpal");
+
                     b.Property<string>("Address")
                         .HasColumnType("nvarchar(max)");
 

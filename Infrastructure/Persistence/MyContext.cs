@@ -74,6 +74,8 @@ namespace Infrastructure.Persistence
             modelBuilder.HasDefaultSchema("dbo");
             modelBuilder.Entity<Setting>().Property(setting => setting.ActivePaymentGateway)
                 .IsRequired().HasMaxLength(50).HasDefaultValue("Zarinpal");
+            modelBuilder.Entity<Setting>().Property(setting => setting.EnabledPaymentGateways)
+                .IsRequired().HasMaxLength(500).HasDefaultValue("Zarinpal");
             modelBuilder.Entity<PaymentTransaction>(entity =>
             {
                 entity.ToTable("PaymentTransactions", "dbo");

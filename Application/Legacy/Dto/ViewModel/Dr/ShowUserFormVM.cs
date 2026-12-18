@@ -13,6 +13,8 @@ namespace Application.Legacy.Dto.ViewModel.Dr
         public int UserId { get; set; }
         public IEnumerable<UserDiet> userDiets { get; set; } = Array.Empty<UserDiet>();
         public IEnumerable<ShowUserAnswerVM> showUserAnswerVMs { get; set; } = Array.Empty<ShowUserAnswerVM>();
+        public UserDiet? PreviousForm { get; set; }
+        public IEnumerable<ShowUserAnswerVM> PreviousAnswers { get; set; } = Array.Empty<ShowUserAnswerVM>();
         public IEnumerable<FileList> UserFile { get; set; } = Array.Empty<FileList>();
         public UserInfoVm UserIfo { get; set; } = new();
         public string? ProfileRelationship { get; set; }

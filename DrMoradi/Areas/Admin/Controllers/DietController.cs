@@ -53,6 +53,20 @@ namespace DrMoradi.Areas.Admin.Controllers
         {
             return View();
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStatus(int dietId)
+        {
+            var newStatus = await _diet.ToggleStatusAsync(dietId);
+            if (newStatus is null)
+                TempData[Error] = "رژیم پیدا نشد یا تغییر وضعیت آن انجام نشد.";
+            else
+                TempData[Success] = newStatus.Value ? "رژیم فعال شد." : "رژیم غیرفعال شد و سوابق آن حفظ شدند.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(AddDietVm addDietVm)

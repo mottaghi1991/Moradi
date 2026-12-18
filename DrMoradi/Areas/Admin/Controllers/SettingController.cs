@@ -8,6 +8,7 @@ using Application.Admin;
 using Application.Seo;
 using Application.Legacy.Static;
 using Application.MainPage;
+using Application.Payment;
 using Domain.Main;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,19 +26,24 @@ namespace Mandella.Areas.Admin.Controllers
         private readonly IOptions<Setting> _Headersetting;
         private readonly ISeoSettingService _seoSetting;
         private readonly IFileStorage _fileStorage;
-        public SettingController(ISiteSettingsService siteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSettingService seoSetting, IFileStorage fileStorage)
+        private readonly IPayment _payment;
+        public SettingController(ISiteSettingsService siteSettings, IMapper mapper, IOptions<Setting> headersetting, ISeoSettingService seoSetting, IFileStorage fileStorage, IPayment payment)
         {
             _siteSettings = siteSettings;
             _mapper = mapper;
             _Headersetting = headersetting;
             _seoSetting = seoSetting;
             _fileStorage = fileStorage;
+            _payment = payment;
         }
         public async Task<IActionResult> Index()
         {
             var obj = await _siteSettings.GetAsync();
 
-            return View(_mapper.Map<SettingVm>(obj));
+            var model = _mapper.Map<SettingVm>(obj);
+            model.EnabledGatewayNames = ParseEnabledGatewayNames(obj.EnabledPaymentGateways, obj.ActivePaymentGateway);
+            PreparePaymentGatewayOptions();
+            return View(model);
 
 
 
@@ -45,8 +51,14 @@ namespace Mandella.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit(SettingVm setting)
         {
-            if (setting.ActivePaymentGateway is not ("Zarinpal" or "Behpardakht"))
-                ModelState.AddModelError(nameof(setting.ActivePaymentGateway), "درگاه پرداخت انتخاب‌شده معتبر نیست.");
+            PreparePaymentGatewayOptions();
+            var supportedNames = _payment.GetSupportedGateways().Select(gateway => gateway.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            setting.EnabledGatewayNames ??= new List<string>();
+            setting.EnabledGatewayNames = setting.EnabledGatewayNames.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (setting.EnabledGatewayNames.Count == 0)
+                ModelState.AddModelError(nameof(setting.EnabledGatewayNames), "حداقل یک درگاه پرداخت باید فعال باشد.");
+            else if (setting.EnabledGatewayNames.Any(name => !supportedNames.Contains(name)))
+                ModelState.AddModelError(nameof(setting.EnabledGatewayNames), "یکی از درگاه‌های انتخاب‌شده معتبر نیست.");
 
             foreach (var (field, file) in new[]
             {
@@ -62,6 +74,7 @@ namespace Mandella.Areas.Admin.Controllers
             }
             if (!ModelState.IsValid)
             {
+                PreparePaymentGatewayOptions();
                 return View("Index", setting);
             }
             var old = await _siteSettings.GetAsync();
@@ -114,13 +127,25 @@ namespace Mandella.Areas.Admin.Controllers
             old.WorkTime = setting.WorkTime;
             old.FooterDescript = setting.FooterDescript;
             old.ShowBlog = setting.ShowBlog;
-            old.ActivePaymentGateway = setting.ActivePaymentGateway;
+            old.EnabledPaymentGateways = string.Join(',', setting.EnabledGatewayNames);
+            old.ActivePaymentGateway = setting.EnabledGatewayNames[0];
            var result = await _siteSettings.UpdateAsync(old);
             if (result)
                 TempData[Success] = SuccessMessage;
             else
                 TempData[Error] = ErrorMessage;
             return RedirectToAction("Index");
+        }
+
+        private void PreparePaymentGatewayOptions() => ViewBag.PaymentGatewayOptions = _payment.GetSupportedGateways();
+
+        private static List<string> ParseEnabledGatewayNames(string? configuredNames, string? legacyActiveName)
+        {
+            var names = (configuredNames ?? string.Empty)
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .ToList();
+            if (names.Count == 0 && !string.IsNullOrWhiteSpace(legacyActiveName)) names.Add(legacyActiveName);
+            return names;
         }
       
        

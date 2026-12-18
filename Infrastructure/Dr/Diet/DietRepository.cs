@@ -53,6 +53,17 @@ public sealed class DietRepository : IDietRepository
         if (saved) _cache.Remove(ActiveDietsCacheKey);
         return saved;
     }
+    public async Task<bool?> ToggleStatusAsync(int dietId)
+    {
+        var diet = await _context.Diets.FirstOrDefaultAsync(x => x.Id == dietId);
+        if (diet is null) return null;
+
+        diet.Status = !diet.Status;
+        if (await _context.SaveChangesAsync() <= 0) return null;
+
+        _cache.Remove(ActiveDietsCacheKey);
+        return diet.Status;
+    }
     public async Task<bool> ReplaceQuestionsAsync(int dietId, IReadOnlyCollection<int> questionIds, bool firstForm)
     {
         await using var tx = await _context.Database.BeginTransactionAsync();

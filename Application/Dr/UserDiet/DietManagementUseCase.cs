@@ -81,9 +81,17 @@ namespace Application.Dr
                 .Append(order).GroupBy(diet => diet.Id).Select(group => group.First())
                 .OrderByDescending(diet => diet.CreateAt).ToList();
             var points = new List<(DateTime Date, int Id, decimal Weight)>();
+            UserDiet? previousForm = null;
+            IEnumerable<ShowUserAnswerVM> previousAnswers = Array.Empty<ShowUserAnswerVM>();
             foreach (var diet in list)
             {
                 var answers = await _answers.GetUserAnswerByUserIdAndUserDietId(order.UserId, diet.Id);
+                if (diet.Id != order.Id && diet.CreateAt < order.CreateAt && diet.ProfileId == order.ProfileId
+                    && (previousForm == null || diet.CreateAt > previousForm.CreateAt))
+                {
+                    previousForm = diet;
+                    previousAnswers = answers;
+                }
                 var weight = answers
                     .Where(answer => answer.QuestionId is 6 or 111)
                     .OrderBy(answer => answer.QuestionId)
@@ -116,6 +124,8 @@ namespace Application.Dr
                 userDiets = list,
                 UserFile = await _files.GetByUserDietAsync(order.Id, true),
                 showUserAnswerVMs = await _answers.GetUserAnswerByUserIdAndUserDietId(order.UserId, order.Id),
+                PreviousForm = previousForm,
+                PreviousAnswers = previousAnswers,
                 UserIfo = await _diets.GetUserInfoByuserDietId(order.Id),
                 ProfileRelationship = order.Profile?.Relationship,
                 CurrentForm = order,

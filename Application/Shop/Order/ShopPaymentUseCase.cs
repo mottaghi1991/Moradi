@@ -9,7 +9,8 @@ namespace Application.Shop;
 
 public interface IShopPaymentUseCase
 {
-    Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer);
+    Task<IReadOnlyList<PaymentGatewayOption>> GetAvailableGatewaysAsync();
+    Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer, string? gateway = null);
     Task<ShopPaymentCompletionResult> CompleteAsync(string authority, string? gatewayReference = null);
 }
 
@@ -40,13 +41,18 @@ public sealed class ShopPaymentUseCase : IShopPaymentUseCase
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer)
+    public Task<IReadOnlyList<PaymentGatewayOption>> GetAvailableGatewaysAsync() => _payment.GetEnabledGatewaysAsync();
+
+    public async Task<PaymentFirstResponse?> StartAsync(int orderId, int userId, string? mobile, string referrer, string? gateway = null)
     {
         var order = await _orders.GetOrderById(orderId);
         if (order is null || order.UserId != userId || order.Status != OrderStatus.Pending) return null;
 
-        var payment = await _payment.FirstRequestPayment(order.Id, (int)order.TotalAmount, CallbackUrl,
-            "خرید اقلام", string.Empty, mobile ?? string.Empty, StoreType.Shop, false, referrer);
+        var payment = gateway is null
+            ? await _payment.FirstRequestPayment(order.Id, (int)order.TotalAmount, CallbackUrl,
+                "خرید اقلام", string.Empty, mobile ?? string.Empty, StoreType.Shop, false, referrer)
+            : await _payment.FirstRequestPayment(order.Id, (int)order.TotalAmount, CallbackUrl,
+                "خرید اقلام", string.Empty, mobile ?? string.Empty, StoreType.Shop, false, referrer, gateway);
         if (payment.data is null) return payment;
         var saved = await _unitOfWork.ExecuteAsync(async () =>
         {

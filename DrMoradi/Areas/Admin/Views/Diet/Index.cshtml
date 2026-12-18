@@ -5,21 +5,41 @@
 
 
 <div class="col-md-12">
-    <div class="card border-primary">
+    <div class="card border-primary diet-index">
         <div class="card-header">
             <h3 class="card-title"> لیست رژیم ها</h3>
         </div>
         <div class="card-body">
-            <p>
-                <a class="btn btn-success" asp-action="Add">جدید</a>
-            </p>
+            <style>
+                .diet-index .card-title { font-size:1.05rem; margin:0; font-weight:700; }
+                .diet-index .diet-toolbar { margin-bottom:.75rem; }
+                .diet-index .table { font-size:.88rem; }
+                .diet-index .table th, .diet-index .table td { padding:.55rem .65rem; vertical-align:middle; }
+                .diet-index .diet-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; min-width:370px; }
+                .diet-index .btn { font-size:.78rem; line-height:1.25; padding:.3rem .55rem; border-radius:.4rem; }
+                .diet-index .badge { font-size:.72rem; }
+                .diet-index .alert { padding:.55rem .8rem; margin-bottom:.75rem; font-size:.86rem; }
+                @@media (max-width: 768px) { .diet-index .diet-actions { min-width:300px; } }
+            </style>
+            <div class="diet-toolbar">
+                <a class="btn btn-success" asp-action="Add">افزودن رژیم</a>
+            </div>
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger">@TempData["Error"]</div>
+            }
             <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table table-hover table-sm">
                 <thead>
                     <tr>
                         <th>
                             @Html.DisplayNameFor(model => model.Name)
                         </th>
+                        <th>وضعیت</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -31,12 +51,28 @@
                                 @Html.DisplayFor(modelItem => item.Name)
                             </td>
                             <td>
+                                @if (item.Status)
+                                {
+                                    <span class="badge text-bg-success">فعال</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">غیرفعال</span>
+                                }
+                            </td>
+                            <td class="diet-actions-cell">
+                                <div class="diet-actions">
                                 <a class="btn btn-info" asp-action="Edit" asp-route-DietId="@item.Id">ویرایش</a>
-                                <a class="btn btn-success" asp-action="DietQuestion" asp-route-DietId="@item.Id" asp-route-FirstForm="true"> سوالات فرم اولیه</a>
-                                <a class="btn btn-outline-success" asp-action="ShowDiet" asp-route-DietId="@item.Id" asp-route-FirstForm="true"> پیش نمایش فرم اولیه</a>
-                                <a class="btn btn-dark" asp-action="DietQuestion" asp-route-DietId="@item.Id" asp-route-FirstForm="false"> سوالات فرم ثانویه</a>
-                                <a class="btn btn-outline-dark" asp-action="ShowDiet" asp-route-DietId="@item.Id" asp-route-FirstForm="false"> پیش نمایش فرم ثانویه</a>
-                                <a asp-action="Delete" asp-route-id="@item.Id"  onclick="return confirm('ایا از حذف اطمینان دارید؟')" class="btn btn-danger"> حذف</a>
+                                <a class="btn btn-success" asp-action="DietQuestion" asp-route-DietId="@item.Id" asp-route-FirstForm="true">سوالات فرم اولیه</a>
+                                <a class="btn btn-outline-success" asp-action="ShowDiet" asp-route-DietId="@item.Id" asp-route-FirstForm="true">پیش‌نمایش فرم اولیه</a>
+                                <a class="btn btn-dark" asp-action="DietQuestion" asp-route-DietId="@item.Id" asp-route-FirstForm="false">سوالات فرم ثانویه</a>
+                                <a class="btn btn-outline-dark" asp-action="ShowDiet" asp-route-DietId="@item.Id" asp-route-FirstForm="false">پیش‌نمایش فرم ثانویه</a>
+                                <form asp-action="ToggleStatus" method="post" class="d-inline" onsubmit="return confirm('@(item.Status ? "رژیم غیرفعال شود؟ سوابق آن حفظ می‌شوند." : "رژیم دوباره فعال شود؟")')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="dietId" value="@item.Id" />
+                                    <button type="submit" class="btn @(item.Status ? "btn-outline-danger" : "btn-outline-success")">@(item.Status ? "غیرفعال‌سازی" : "فعال‌سازی")</button>
+                                </form>
+                                </div>
                             </td>
                         </tr>
                     }

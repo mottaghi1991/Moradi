@@ -10,7 +10,10 @@ namespace Application.Payment
 {
     public interface IPayment
     {
+        IReadOnlyList<PaymentGatewayOption> GetSupportedGateways();
+        Task<IReadOnlyList<PaymentGatewayOption>> GetEnabledGatewaysAsync();
         public Task<PaymentFirstResponse> FirstRequestPayment(int userDietId, int amount, string callbackUrl, string description, string email, string mobile, StoreType type, bool IsSanbox, string referrer);
+        public Task<PaymentFirstResponse> FirstRequestPayment(int userDietId, int amount, string callbackUrl, string description, string email, string mobile, StoreType type, bool IsSanbox, string referrer, string? gateway);
         public Task<PaymentFinalResponse> VerifyGatewayPayment(string authority, int amount, string gateway,
             string? gatewayReference, bool isSandbox = false);
     }

@@ -100,12 +100,18 @@ namespace WebStore.Areas.UserPanel.Controllers
                 case DietPaymentStartOutcome.Expired:
                     return RedirectToAction("ReviewExpiredDiet", "UserDiet", new { userDietId = UserDietId });
                 default:
-                    return View("PaymentStart", UserDietId);
+                    var gateways = await _dietPayment.GetAvailableGatewaysAsync();
+                    if (gateways.Count == 0)
+                    {
+                        TempData[Error] = "در حال حاضر هیچ درگاه پرداختی فعال نیست.";
+                        return RedirectToAction("MyDiet", "UserDiet");
+                    }
+                    return View("PaymentStart", new PaymentSelectionPage(UserDietId, gateways));
             }
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreatePayment(int UserDietId)
+        public async Task<IActionResult> CreatePayment(int UserDietId, string gateway)
         {
             var incomingReferrer = Request.Headers["Referer"].ToString();
             var referrer = "https://drmoradi-diet.com/";
@@ -114,7 +120,7 @@ namespace WebStore.Areas.UserPanel.Controllers
                 string.Equals(referrerUri.Host, "drmoradi-diet.com", StringComparison.OrdinalIgnoreCase))
                 referrer = referrerUri.GetLeftPart(UriPartial.Authority) + "/";
 
-            var result = await _dietPayment.CreatePaymentAsync(UserDietId, User.GetUserId(), User.Identity?.Name, referrer);
+            var result = await _dietPayment.CreatePaymentAsync(UserDietId, User.GetUserId(), User.Identity?.Name, referrer, gateway);
             switch (result.Outcome)
             {
                 case DietPaymentStartOutcome.NotFoundOrNotOwned:

@@ -15,6 +15,7 @@ namespace Application.Dr
         Task<IEnumerable<Diet>> GetDietByIds(IEnumerable<int> DietIds);
         Task<bool> InsertAsync(Diet diet);
         Task<bool> UpdateAsync(Diet diet);
+        Task<bool?> ToggleStatusAsync(int dietId);
         Task<bool> UpdateDietQuestionsAsync(int DietId, List<int> QuestionList, bool FirstForm = false);
     }
 }

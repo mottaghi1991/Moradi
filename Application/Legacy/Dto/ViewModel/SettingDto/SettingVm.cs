@@ -63,6 +63,7 @@ namespace Application.Legacy.Dto.ViewModel.Admin.SettingDto
         [Required]
         [MaxLength(50)]
         public string ActivePaymentGateway { get; set; } = "Zarinpal";
+        public List<string> EnabledGatewayNames { get; set; } = new() { "Zarinpal" };
 
     }
 }

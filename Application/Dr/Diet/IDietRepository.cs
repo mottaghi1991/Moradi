@@ -9,5 +9,6 @@ public interface IDietRepository
     Task<IReadOnlyList<Diet>> GetByIdsAsync(IEnumerable<int> ids);
     Task<bool> InsertAsync(Diet diet);
     Task<bool> UpdateAsync(Diet diet);
+    Task<bool?> ToggleStatusAsync(int dietId);
     Task<bool> ReplaceQuestionsAsync(int dietId, IReadOnlyCollection<int> questionIds, bool firstForm);
 }

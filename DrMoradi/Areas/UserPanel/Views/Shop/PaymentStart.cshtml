@@ -1,16 +1,18 @@
-@model int
+@model Application.Payment.PaymentSelectionPage
 
 <div class="container py-5 text-center" dir="rtl">
-    <p>در حال انتقال شما به درگاه پرداخت…</p>
+    <h2 class="mb-3">انتخاب درگاه پرداخت</h2>
+    <p>درگاه موردنظر را انتخاب کنید.</p>
     <form id="paymentForm" method="post" action="@Url.Action("CreatePaymentShop", "Shop", new { area = "UserPanel" })">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="orderId" value="@Model" />
-        <button type="submit" class="btn btn-primary">ادامه پرداخت</button>
+        <input type="hidden" name="orderId" value="@Model.OrderId" />
+        @foreach (var gateway in Model.Gateways)
+        {
+            <div class="form-check d-flex justify-content-center gap-2 mb-2">
+                <input class="form-check-input" type="radio" name="gateway" id="gateway_@gateway.Name" value="@gateway.Name" checked="@(gateway == Model.Gateways[0])" required />
+                <label class="form-check-label" for="gateway_@gateway.Name">@gateway.DisplayName</label>
+            </div>
+        }
+        <button type="submit" class="btn btn-primary mt-3">پرداخت</button>
     </form>
 </div>
-
-<script>
-    window.addEventListener("load", function () {
-        document.getElementById("paymentForm").requestSubmit();
-    });
-</script>

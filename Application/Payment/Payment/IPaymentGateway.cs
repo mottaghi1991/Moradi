@@ -5,6 +5,7 @@ namespace Application.Payment;
 public interface IPaymentGateway
 {
     string Name { get; }
+    string DisplayName { get; }
     Task<PaymentFirstResponse> StartAsync(PaymentGatewayRequest request);
     Task<PaymentFinalResponse> VerifyAsync(string authority, int amount, string? gatewayReference, bool isSandbox);
 }

@@ -9,6 +9,39 @@
     var startPage = Math.Max(1, Math.Min(Model.pageNumber - 3, totalPages - 6));
     var endPage = Math.Min(totalPages, startPage + 6);
 }
+<style>
+    .diet-orders-table { table-layout: fixed; width: 100%; font-size: .88rem; }
+    .diet-orders-table th, .diet-orders-table td { vertical-align: middle; overflow-wrap: anywhere; }
+    .diet-orders-table th { padding-top: 1rem; padding-bottom: 1rem; color: #24443d; font-weight: 700; }
+    .diet-orders-table tbody tr { transition: background-color .16s ease; }
+    .diet-orders-table tbody tr:hover { background-color: #f6faf8; }
+    .diet-orders-table .order-dates > div + div, .diet-orders-table .order-actions > * + * { margin-top: .4rem; }
+    .diet-orders-table .order-dates small, .diet-orders-table .order-payment small { display: block; color: #6c757d; }
+    .diet-order-filter-card { border-radius: 1rem; }
+    .diet-order-filter-card .form-label { margin-bottom: .45rem; color: #24443d; font-size: .9rem; font-weight: 700; }
+    .diet-order-filter-card .form-control, .diet-order-filter-card .form-select { min-height: 3rem; border-color: #dce6e1; border-radius: .75rem; }
+    .diet-order-filter-card .form-control:focus, .diet-order-filter-card .form-select:focus { border-color: #6aa994; box-shadow: 0 0 0 .2rem rgba(25, 113, 88, .12); }
+    .diet-order-filter-actions { display: flex; gap: .5rem; width: 100%; }
+    .diet-order-filter-actions .btn { min-height: 3rem; border-radius: .75rem; font-weight: 700; white-space: nowrap; }
+    .diet-order-filter-actions .btn-filter { flex: 1; border-color: #176b55; background: #176b55; color: #fff; }
+    .diet-order-filter-actions .btn-filter:hover { border-color: #105642; background: #105642; color: #fff; }
+    .diet-order-filter-actions .btn-clear { border-color: #dce6e1; background: #f7faf8; color: #52645e; }
+    .diet-order-filter-actions .btn-clear:hover { border-color: #b7c9c1; background: #edf4f0; color: #24443d; }
+    .diet-order-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .diet-order-actions-grid .btn { width: 100%; min-height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .7rem; font-weight: 600; white-space: nowrap; }
+    .diet-order-actions-grid .action-send { border-color: #176b55; background: #176b55; color: #fff; }
+    .diet-order-actions-grid .action-send:hover { border-color: #105642; background: #105642; color: #fff; }
+    .diet-order-actions-grid .action-send { grid-column: 1 / -1; }
+    @@media (max-width: 767.98px) {
+        .diet-orders-table thead { display: none; }
+        .diet-orders-table, .diet-orders-table tbody { display: block; width: 100%; }
+        .diet-orders-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-bottom: .85rem; padding: .85rem; border: 1px solid #dee2e6; border-radius: .8rem; background: #fff; }
+        .diet-orders-table tbody td { display: block; min-width: 0; padding: .35rem; border: 0; }
+        .diet-orders-table tbody td::before { display: block; margin-bottom: .2rem; color: #6c757d; font-size: .75rem; font-weight: 700; content: attr(data-label); }
+        .diet-orders-table tbody td.order-actions { grid-column: 1 / -1; }
+        .diet-orders-table tbody td.empty-orders { grid-column: 1 / -1; }
+    }
+</style>
 
 <div class="container-fluid py-3" dir="rtl">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -19,7 +52,7 @@
         <span class="badge rounded-pill text-bg-light border px-3 py-2">@Model.TotalCount.ToString("N0") سفارش</span>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 diet-order-filter-card">
         <div class="card-body">
             <form method="get" class="row g-3 align-items-end">
                 <input type="hidden" name="pageSize" value="@Model.pageSize" />
@@ -28,7 +61,7 @@
                     <input type="hidden" name="userId" value="@Model.userId" />
                 }
                 <div class="col-12 col-md-4">
-                    <label class="form-label" for="fullName">نام صاحب حساب</label>
+                    <label class="form-label" for="fullName">نام صاحب حساب یا گیرنده</label>
                     <input id="fullName" name="fullName" value="@Model.fullName" class="form-control" placeholder="نام کاربر را وارد کنید" />
                 </div>
                 <div class="col-12 col-md-3">
@@ -38,15 +71,22 @@
                 <div class="col-12 col-md-3">
                     <label class="form-label" for="paymentStatus">وضعیت سفارش</label>
                     <select id="paymentStatus" name="paymentStatus" class="form-select">
-                        <option value="all" selected="@(string.IsNullOrEmpty(Model.paymentStatus) || Model.paymentStatus == "all")">همه وضعیت‌ها</option>
+                        <option value="all" selected="@(Model.paymentStatus == "all")">همه وضعیت‌ها</option>
                         <option value="FillForm" selected="@(Model.paymentStatus == "FillForm")">در انتظار پرداخت</option>
                         <option value="Pay" selected="@(Model.paymentStatus == "Pay")">پرداخت شده</option>
                         <option value="send" selected="@(Model.paymentStatus == "send")">رژیم ارسال شده</option>
                     </select>
                 </div>
-                <div class="col-12 col-md-2 d-flex gap-2">
-                    <button class="btn btn-primary flex-grow-1" type="submit">اعمال فیلتر</button>
-                    <a class="btn btn-outline-secondary" asp-action="Index" title="پاک کردن فیلترها">پاک‌کردن</a>
+                <div class="col-12 col-md-2 d-flex align-items-end">
+                    <div class="diet-order-filter-actions">
+                        <button class="btn btn-filter" type="submit" title="جست‌وجو با فیلترهای واردشده">
+                            <i class="fa fa-search me-1" aria-hidden="true"></i>جستجو
+                        </button>
+                        <a class="btn btn-clear" asp-action="Index" title="پاک کردن فیلترها" aria-label="پاک کردن فیلترها">
+                            <i class="fa fa-undo" aria-hidden="true"></i>
+                            <span class="ms-1">پاک‌کردن</span>
+                        </a>
+                    </div>
                 </div>
             </form>
         </div>
@@ -54,35 +94,30 @@
 
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 diet-orders-table">
                 <thead class="table-light">
                     <tr>
                         <th>رژیم</th>
-                        <th>صاحب حساب</th>
-                        <th>گیرنده رژیم</th>
-                        <th>تاریخ ثبت درخواست</th>
-                        <th>تاریخ پرداخت</th>
-                        <th>مبلغ (تومان)</th>
-                        <th>درگاه پرداخت</th>
-                        <th>نوع فرم</th>
-                        <th>وضعیت</th>
-                        <th class="text-nowrap">عملیات</th>
+                        <th>حساب و گیرنده</th>
+                        <th>تاریخ ثبت و پرداخت</th>
+                        <th>مبلغ و درگاه</th>
+                        <th>نوع و وضعیت</th>
+                        <th>عملیات</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.bjects.Any())
                     {
-                        <tr><td colspan="10" class="text-center text-muted py-5">سفارشی با این مشخصات پیدا نشد.</td></tr>
+                        <tr><td colspan="6" class="empty-orders text-center text-muted py-5">سفارشی با این مشخصات پیدا نشد.</td></tr>
                     }
                     @foreach (var item in Model.bjects)
                     {
                         <tr>
-                            <td class="fw-semibold">@item.DietName</td>
-                            <td>
+                            <td data-label="رژیم" class="fw-semibold">@item.DietName</td>
+                            <td data-label="حساب و گیرنده">
                                 <div>@item.UserPanelName</div>
                                 <small class="text-muted" dir="ltr">@item.Mobile</small>
-                            </td>
-                            <td>
+                                <hr class="my-2" />
                                 <div>@(string.IsNullOrWhiteSpace(item.UserDiteName) ? "گیرنده ثبت نشده" : item.UserDiteName)</div>
                                 @if (item.ProfileId.HasValue && !string.IsNullOrWhiteSpace(item.Relationship))
                                 {
@@ -97,34 +132,52 @@
                                     <small class="text-warning-emphasis">سفارش قدیمی، بدون پروفایل متصل</small>
                                 }
                             </td>
-                            <td class="text-nowrap">@(item.CreateAt?.ToPersianLong() ?? "—")</td>
-                            <td class="text-nowrap">@(item.PaymentDate?.ToPersianLong() ?? "پرداخت نشده")</td>
-                            <td class="text-nowrap">@item.Price.ToString("N0")</td>
-                            <td>
-                                @if (string.IsNullOrWhiteSpace(item.PaymentGateway))
-                                {
-                                    <span class="text-muted">—</span>
-                                }
-                                else if (item.PaymentGateway == "Zarinpal")
-                                {
-                                    <span class="badge text-bg-info">زرین‌پال</span>
-                                }
-                                else
-                                {
-                                    <span class="badge text-bg-info">@item.PaymentGateway</span>
-                                }
+                            <td data-label="تاریخ ثبت و پرداخت" class="order-dates">
+                                <div><small>ثبت درخواست:</small>@(item.CreateAt?.ToPersianLong() ?? "—")</div>
+                                <div>
+                                    <small>پرداخت:</small>
+                                    @if (item.PaymentDate.HasValue)
+                                    {
+                                        <span>@item.PaymentDate.Value.ToPersianLong()</span>
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-bold px-2 py-1">@item.PaymentDate.Value.ToPersianDayOfWeek()</span>
+                                    }
+                                    else
+                                    {
+                                        <span>پرداخت نشده</span>
+                                    }
+                                </div>
                             </td>
-                            <td><span class="badge text-bg-light">@(item.ParentId == 0 ? "اولیه" : "ثانویه")</span></td>
-                            <td>
-                                @if (item.status == Domain.UserDietstatus.FillForm) { <span class="badge text-bg-warning">در انتظار پرداخت</span> }
-                                else if (item.status == Domain.UserDietstatus.Pay) { <span class="badge text-bg-success">پرداخت شده</span> }
-                                else if (item.status == Domain.UserDietstatus.send) { <span class="badge text-bg-primary">ارسال شده</span> }
+                            <td data-label="مبلغ و درگاه" class="order-payment">
+                                <div><small>مبلغ:</small>@item.Price.ToString("N0") تومان</div>
+                                <div>
+                                    <small>درگاه:</small>
+                                    @if (string.IsNullOrWhiteSpace(item.PaymentGateway))
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                    else if (item.PaymentGateway == "Zarinpal")
+                                    {
+                                        <span class="badge text-bg-info">زرین‌پال</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-info">@item.PaymentGateway</span>
+                                    }
+                                </div>
                             </td>
-                            <td>
-                                <div class="d-flex flex-wrap gap-1">
-                                    <a class="btn btn-sm btn-outline-primary" asp-action="UserForm" asp-route-UserDietId="@item.UserdietId">فرم‌ها</a>
-                                    <a class="btn btn-sm btn-outline-dark" asp-action="SendDiet" asp-route-UserDietId="@item.UserdietId">ارسال رژیم</a>
-                                    <a class="btn btn-sm btn-outline-secondary" asp-action="UserInfo" asp-route-UserId="@item.UserId">اطلاعات کاربر</a>
+                            <td data-label="نوع و وضعیت">
+                                <div><small class="text-muted">نوع فرم</small> <span class="badge text-bg-light">@(item.ParentId == 0 ? "اولیه" : "ثانویه")</span></div>
+                                <div class="mt-2">
+                                    @if (item.status == Domain.UserDietstatus.FillForm) { <span class="badge text-bg-warning">در انتظار پرداخت</span> }
+                                    else if (item.status == Domain.UserDietstatus.Pay) { <span class="badge text-bg-success">پرداخت شده</span> }
+                                    else if (item.status == Domain.UserDietstatus.send) { <span class="badge text-bg-primary">رژیم ارسال شده</span> }
+                                </div>
+                            </td>
+                            <td data-label="عملیات" class="order-actions">
+                                <div class="diet-order-actions-grid">
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="UserForm" asp-route-UserDietId="@item.UserdietId" title="مشاهده فرم‌های این سفارش">فرم‌ها</a>
+                                    <a class="btn btn-sm btn-outline-secondary action-user" asp-action="UserInfo" asp-route-UserId="@item.UserId" title="مشاهده اطلاعات صاحب حساب">اطلاعات کاربر</a>
+                                    <a class="btn btn-sm action-send" asp-action="SendDiet" asp-route-UserDietId="@item.UserdietId" title="ارسال رژیم برای این سفارش">ارسال رژیم</a>
                                 </div>
                             </td>
                         </tr>

@@ -19,6 +19,7 @@ public sealed class ZarinpalPaymentGateway : IPaymentGateway
     }
 
     public string Name => "Zarinpal";
+    public string DisplayName => "زرین‌پال";
 
     public async Task<PaymentFirstResponse> StartAsync(PaymentGatewayRequest request)
     {

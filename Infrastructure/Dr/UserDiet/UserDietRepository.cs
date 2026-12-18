@@ -61,8 +61,8 @@ namespace Infrastructure.Dr
         {
             pageNumber = Math.Max(1, pageNumber);
             pageSize = Math.Clamp(pageSize, 1, 100);
-            fullName = string.IsNullOrWhiteSpace(fullName) ? null : fullName.Trim();
-            mobile = string.IsNullOrWhiteSpace(mobile) ? null : mobile.Trim();
+            fullName = string.IsNullOrWhiteSpace(fullName) ? null : NormalizePersianName(fullName.Trim());
+            mobile = string.IsNullOrWhiteSpace(mobile) ? null : NormalizePhoneSearch(mobile);
 
             var query =
                 from order in _context.UserDiet.AsNoTracking()
@@ -78,12 +78,27 @@ namespace Infrastructure.Dr
                 select new { Order = order, User = user, Diet = diet, Profile = profile };
             if (userId.HasValue)
                 query = query.Where(row => row.Order.UserId == userId.Value);
-            if (Enum.TryParse<UserDietstatus>(paymentStatus, true, out var status))
+            if (!string.Equals(paymentStatus, "all", StringComparison.OrdinalIgnoreCase) &&
+                Enum.TryParse<UserDietstatus>(paymentStatus, true, out var status) &&
+                Enum.IsDefined(typeof(UserDietstatus), status))
                 query = query.Where(row => row.Order.Status == status);
             if (!string.IsNullOrEmpty(fullName))
-                query = query.Where(row => row.User != null && row.User.FullName.Contains(fullName));
+                query = query.Where(row =>
+                    (row.User != null && row.User.FullName.Replace("ي", "ی").Replace("ك", "ک").Contains(fullName)) ||
+                    (row.Profile != null && row.Profile.FullName.Replace("ي", "ی").Replace("ك", "ک").Contains(fullName)) ||
+                    _context.userAnswers.Any(answer => answer.UserDietId == row.Order.Id && answer.QuestionId == 1 &&
+                        answer.Answer.Replace("ي", "ی").Replace("ك", "ک").Contains(fullName)) ||
+                    _context.userAnswers.Any(answer => answer.UserDietId == row.Order.ParentId && answer.QuestionId == 1 &&
+                        answer.Answer.Replace("ي", "ی").Replace("ك", "ک").Contains(fullName)));
             if (!string.IsNullOrEmpty(mobile))
-                query = query.Where(row => row.User != null && row.User.UserName.Contains(mobile));
+                query = query.Where(row => row.User != null &&
+                    row.User.UserName.Replace("۰", "0").Replace("۱", "1").Replace("۲", "2")
+                        .Replace("۳", "3").Replace("۴", "4").Replace("۵", "5")
+                        .Replace("۶", "6").Replace("۷", "7").Replace("۸", "8")
+                        .Replace("۹", "9").Replace("٠", "0").Replace("١", "1")
+                        .Replace("٢", "2").Replace("٣", "3").Replace("٤", "4")
+                        .Replace("٥", "5").Replace("٦", "6").Replace("٧", "7")
+                        .Replace("٨", "8").Replace("٩", "9").Contains(mobile));
 
             var totalCount = await query.CountAsync();
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
@@ -139,6 +154,20 @@ namespace Infrastructure.Dr
                 userId = userId 
             
             };
+        }
+
+        private static string NormalizePersianName(string value) => value
+            .Replace('ي', 'ی').Replace('ك', 'ک');
+
+        private static string NormalizePhoneSearch(string value)
+        {
+            var normalized = value.Trim()
+                .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3')
+                .Replace('۴', '4').Replace('۵', '5').Replace('۶', '6').Replace('۷', '7')
+                .Replace('۸', '8').Replace('۹', '9').Replace('٠', '0').Replace('١', '1')
+                .Replace('٢', '2').Replace('٣', '3').Replace('٤', '4').Replace('٥', '5')
+                .Replace('٦', '6').Replace('٧', '7').Replace('٨', '8').Replace('٩', '9');
+            return new string(normalized.Where(char.IsDigit).ToArray());
         }
 
         public async Task<IEnumerable<ShowUserDietPanelVm>> GetAllDietsByUserId(int userId)

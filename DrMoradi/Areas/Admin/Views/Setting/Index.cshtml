@@ -169,11 +169,15 @@
                     </div>
                     <div class="col-md-3">
                         <div class="mb-3">
-                            <label asp-for="ActivePaymentGateway" class="form-label">درگاه پرداخت فعال</label>
-                            <select asp-for="ActivePaymentGateway" class="form-select">
-                                <option value="Zarinpal">زرین‌پال</option>
-                                <option value="Behpardakht">به‌پرداخت ملت</option>
-                            </select>
+                            <label class="form-label">درگاه‌های پرداخت فعال برای کاربران</label>
+                            @foreach (var gateway in (IEnumerable<Domain.Payment.PaymentGatewayOption>)ViewBag.PaymentGatewayOptions)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="EnabledGatewayNames" value="@gateway.Name" id="gateway_@gateway.Name" checked="@(Model.EnabledGatewayNames.Contains(gateway.Name))" />
+                                    <label class="form-check-label" for="gateway_@gateway.Name">@gateway.DisplayName</label>
+                                </div>
+                            }
+                            <span asp-validation-for="EnabledGatewayNames" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-3">

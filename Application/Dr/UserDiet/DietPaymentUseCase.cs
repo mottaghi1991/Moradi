@@ -11,7 +11,8 @@ namespace Application.Dr
     public interface IDietPaymentUseCase
     {
         Task<DietPaymentStartResult> StartAsync(int userDietId, int userId);
-        Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer);
+        Task<IReadOnlyList<PaymentGatewayOption>> GetAvailableGatewaysAsync();
+        Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer, string? gateway = null);
         Task<DietPaymentCompletionResult> ExecuteAsync(string authority, string? gatewayReference = null);
         Task<ConfirmExpiredDietResult> ReviewAsync(int userId, int userDietId);
         Task<ConfirmExpiredDietResult> ExecuteAsync(int userId, int userDietId);
@@ -30,20 +31,23 @@ namespace Application.Dr
         private readonly CompleteDietPaymentLogic _complete;
         private readonly ConfirmExpiredDietLogic _expired;
         private readonly ShowLastDietLogic _last;
+        private readonly IPayment _payment;
     
         public DietPaymentUseCase(IUserDietService userDiets, IPayment payment, IUserService users, ISms sms,
             IQuestionService questions, IUserAnswerService answers, IPaymentTransactionService paymentTransactions,
             IPaymentUnitOfWork unitOfWork)
         {
             _start = new StartDietPaymentLogic(userDiets, payment, paymentTransactions, unitOfWork);
+            _payment = payment;
             _complete = new CompleteDietPaymentLogic(userDiets, payment, users, sms, paymentTransactions, unitOfWork);
             _expired = new ConfirmExpiredDietLogic(userDiets, questions, answers);
             _last = new ShowLastDietLogic(userDiets);
         }
     
         public Task<DietPaymentStartResult> StartAsync(int userDietId, int userId) => _start.StartAsync(userDietId, userId);
-        public Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer) =>
-            _start.CreatePaymentAsync(userDietId, userId, mobile, referrer);
+        public Task<IReadOnlyList<PaymentGatewayOption>> GetAvailableGatewaysAsync() => _payment.GetEnabledGatewaysAsync();
+        public Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer, string? gateway = null) =>
+            _start.CreatePaymentAsync(userDietId, userId, mobile, referrer, gateway);
         public Task<DietPaymentCompletionResult> ExecuteAsync(string authority, string? gatewayReference = null) => _complete.ExecuteAsync(authority, gatewayReference);
         public Task<ConfirmExpiredDietResult> ReviewAsync(int userId, int userDietId) => _expired.ReviewAsync(userId, userDietId);
         public Task<ConfirmExpiredDietResult> ExecuteAsync(int userId, int userDietId) => _expired.ExecuteAsync(userId, userDietId);
@@ -75,22 +79,17 @@ namespace Application.Dr
             return new(outcome);
         }
     
-        public async Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer)
+        public async Task<DietPaymentStartResult> CreatePaymentAsync(int userDietId, int userId, string? mobile, string referrer, string? gateway)
         {
             var (outcome, diet) = await ValidateAsync(userDietId, userId);
             if (outcome != DietPaymentStartOutcome.Started || diet == null)
                 return new(outcome);
     
-            var payment = await _payment.FirstRequestPayment(
-                userDietId,
-                (int)diet.Amount,
-                CallbackUrl,
-                diet.diet?.Name ?? string.Empty,
-                string.Empty,
-                mobile ?? string.Empty,
-                StoreType.Diet,
-                false,
-                referrer);
+            var payment = gateway is null
+                ? await _payment.FirstRequestPayment(userDietId, (int)diet.Amount, CallbackUrl,
+                    diet.diet?.Name ?? string.Empty, string.Empty, mobile ?? string.Empty, StoreType.Diet, false, referrer)
+                : await _payment.FirstRequestPayment(userDietId, (int)diet.Amount, CallbackUrl,
+                    diet.diet?.Name ?? string.Empty, string.Empty, mobile ?? string.Empty, StoreType.Diet, false, referrer, gateway);
 
             if (payment.data is not null)
             {

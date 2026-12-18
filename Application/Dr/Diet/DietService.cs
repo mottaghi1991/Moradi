@@ -12,5 +12,6 @@ public sealed class DietService : IDietService
     public async Task<IEnumerable<Diet>> GetDietByIds(IEnumerable<int> DietIds) => await _repository.GetByIdsAsync(DietIds);
     public Task<bool> InsertAsync(Diet diet) => _repository.InsertAsync(diet);
     public Task<bool> UpdateAsync(Diet diet) => _repository.UpdateAsync(diet);
+    public Task<bool?> ToggleStatusAsync(int dietId) => _repository.ToggleStatusAsync(dietId);
     public Task<bool> UpdateDietQuestionsAsync(int DietId, List<int> QuestionList, bool FirstForm = false) => _repository.ReplaceQuestionsAsync(DietId, QuestionList, FirstForm);
 }

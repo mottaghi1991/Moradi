@@ -6,6 +6,8 @@ namespace Domain.Payment;
 public enum PaymentOrderType { Diet = 0, Shop = 1 }
 public enum PaymentTransactionStatus { Pending = 0, Verified = 1, Failed = 2, Cancelled = 3 }
 
+public sealed record PaymentGatewayOption(string Name, string DisplayName);
+
 public sealed class PaymentTransaction
 {
     public Guid Id { get; set; } = Guid.NewGuid();
